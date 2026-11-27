@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Consulta de Documentos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<aside>
+  <div class="logo"><svg width="40" height="40" viewBox="0 0 62 62" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0cf94"/><stop offset="1" stop-color="#b9854a"/></linearGradient></defs><circle cx="31" cy="31" r="30" fill="url(#g)"/><path d="M31 13 48 47H38L31 32 24 47H14Z" fill="#0f3a7d"/></svg><span class="label">Consulta de Documentos</span></div>
+  <button class="item active" data-view="vMain" aria-label="Consulta"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v4h16v-4"/></svg><span class="label">Consulta</span></button>
+  <button class="item" data-view="vDatas" aria-label="Datas"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg><span class="label">Datas</span></button>
+  <button class="item" data-view="vIds" aria-label="Identificadores"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM9 11.2a1.8 1.8 0 1 0 .01 0M6.5 16c.5-1.6 1.7-2.4 2.5-2.4s2 .8 2.5 2.4M14 10h4M14 14h4"/></svg><span class="label">Identificadores</span></button>
+  <button class="item" data-view="vAlertas" aria-label="Alertas"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4 3 20h18zM12 10v4M12 17v.01"/></svg><span class="label">Alertas</span></button>
+  <button class="item" data-view="vLog" aria-label="Log"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="label">Log</span></button>
+  <a class="item g sp" href="https://www.gov.br/receitafederal" target="_blank" rel="noopener" aria-label="Receita Federal"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 14v6H4V6h6"/></svg><span class="label">Receita F.</span></a>
+  <a class="item g" href="https://www.sintegra.gov.br/" target="_blank" rel="noopener" aria-label="Sintegra (IE)"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 14v6H4V6h6"/></svg><span class="label">Sintegra</span></a>
+</aside>
+<main>
+  <div class="top">Consulta de documentos <span class="pill">Somente PDF</span></div>
+  <div class="wrap">
+
+  <div id="vMain">
+    <p class="intro">Anexe um arquivo e o sistema encontra datas e identificadores</p>
+    <div class="tiles" tabindex="-1">
+      <button class="tile" id="tD" data-go="pDatas" type="button"><span class="n" id="nD">–</span>Datas encontradas</button>
+      <button class="tile" id="tI" data-go="pIds" type="button"><span class="n" id="nI">–</span>Identificadores</button>
+    </div>
+    <div class="drop" id="drop">
+      <button class="nav" id="prev" type="button" aria-label="Documento anterior" title="Documento anterior" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="nav r" id="next" type="button" aria-label="Próximo documento" title="Próximo documento" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <p><strong id="fname">Arraste os PDFs para cá</strong></p>
+      <p class="cnt" id="cnt" hidden></p>
+      <p>Somente arquivos .pdf são aceitos. Você pode selecionar até 20 de uma vez.</p>
+      <button class="btn" id="pick" type="button">Escolher arquivos</button>
+      <input type="file" id="file" hidden multiple accept=".pdf">
+      <p class="res" id="status" role="status"></p><span class="sr" id="sr" role="status"></span>
+    </div>
+    <div class="prog" id="prog" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-live="polite">
+      <div class="prog-top"><span id="progTxt"></span><span id="progCnt"></span></div>
+      <div class="prog-bar"><span id="progFill"></span></div>
+    </div>
+    <section class="panel" id="pAlertas" hidden tabindex="-1" aria-labelledby="hAlertas"><h2><span id="hAlertas">Alertas</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in" id="alertas"></div></section>
+    <section class="panel" id="pDatas" hidden tabindex="-1" aria-labelledby="hDatas"><h2><span id="hDatas">Datas identificadas</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in wrapx" id="datas"></div></section>
+    <section class="panel" id="pIds" hidden tabindex="-1" aria-labelledby="hIds"><h2><span id="hIds">Identificadores e consulta na Receita Federal</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in wrapx" id="ids"></div></section>
+    <section class="panel" id="pTexto" hidden tabindex="-1" aria-labelledby="hTexto"><h2><span id="hTexto">Texto extraído</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in"><p class="ctx">Datas em bronze e identificadores em azul. Cada ocorrência tem o seu próprio número, na ordem do texto e separado por categoria. A coluna da esquerda numera as linhas (1, 5, 10, 15…).</p><p class="ctx" id="goMsg" role="status"></p><details open><summary id="tinfo">Ver texto</summary><div class="txt" id="texto"></div></details></div></section>
+  </div>
+
+  <div class="guide" id="vDatas" hidden>
+    <h1>Datas que o sistema reconhece</h1><p>A busca é feita em todo o texto do PDF. Estes são os formatos aceitos.</p>
+    <section class="panel"><div class="in wrapx"><table><thead><tr><th>Tipo</th><th>Exemplos</th><th>Resultado</th></tr></thead><tbody>
+      <tr><td>Data completa</td><td><code>01/01/2025</code> <code>01.01.2025</code> <code>01-01-2025</code></td><td>Data completa</td></tr>
+      <tr><td>Ano com dois dígitos</td><td><code>01/01/25</code> (somente com barra)</td><td>Interpretado como 2025</td></tr>
+      <tr><td>Mês e ano numérico</td><td><code>202501</code> <code>2025/01</code> <code>01/2025</code> <code>01-2025</code> <code>012025</code></td><td>Competência 01/2025</td></tr>
+      <tr><td>Por extenso</td><td><code>01 de Janeiro de 2025</code></td><td>Data completa</td></tr>
+      <tr><td>Mês por nome</td><td><code>Jan/2025</code> <code>Janeiro/2025</code></td><td>Competência 01/2025</td></tr>
+      <tr><td>Exercício</td><td><code>Exercício 2025</code></td><td>Exercício 2025</td></tr>
+    </tbody></table></div></section>
+    <div class="alert bad"><strong>Data com espaços não é lida.</strong> Um texto como <code>01 01 2025</code> é identificado, mas não pode ser lido. Ajuste-o ou inclua outra data em um dos formatos acima.</div>
+    <p class="ctx">Datas que não existem (como 31/02/2025) e anos fora do intervalo de 1900 a 2100 são ignorados.</p>
+  </div>
+
+  <div class="guide" id="vIds" hidden>
+    <h1>Identificadores que o sistema lê</h1><p>Podem estar com ou sem a máscara padrão.</p>
+    <section class="panel"><div class="in wrapx"><table><thead><tr><th>Tipo</th><th>Exemplos</th><th>Como é reconhecido</th></tr></thead><tbody>
+      <tr><td>CPF</td><td><code>529.982.247-25</code> <code>52998224725</code></td><td>11 dígitos, com dígitos verificadores conferidos</td></tr>
+      <tr><td>CNPJ</td><td><code>11.222.333/0001-81</code> <code>11222333000181</code></td><td>14 dígitos, com dígitos verificadores conferidos. O CNPJ alfanumérico é aceito com máscara.</td></tr>
+      <tr><td>CAEPF</td><td><code>123.456.789/001-01</code></td><td>Pela máscara, ou pelo rótulo “CAEPF” antes do número</td></tr>
+      <tr><td>CEI</td><td><code>12.345.67890/12</code></td><td>Pela máscara, ou pelo rótulo “CEI” antes do número</td></tr>
+      <tr><td>Inscrição Estadual</td><td><code>Inscrição Estadual: 123.456.789.110</code> <code>IE: ISENTO</code></td><td>Pelo rótulo “Inscrição Estadual” ou “IE:”. O formato varia por estado.</td></tr>
+    </tbody></table></div></section>
+    <p class="ctx">Cada identificador tem um botão que abre o site oficial. A consulta de CPF exige data de nascimento e captcha, e CEI e CAEPF não têm consulta pública automatizável.</p>
+  </div>
+
+  <div class="guide" id="vLog" hidden>
+    <h1>Log das últimas 20 leituras</h1><p>Cada documento lido é registrado com o horário, o nome do arquivo e um resumo do resultado. Os registros ficam salvos apenas neste navegador.</p>
+    <section class="panel"><div class="in wrapx" id="logBox"></div></section>
+    <button class="btn alt" id="logClear" type="button">Limpar log</button>
+  </div>
+
+  <div class="guide" id="vAlertas" hidden>
+    <h1>Alertas e cores do contorno</h1><p>Após anexar o PDF, o contorno da área de anexo indica o resultado.</p>
+    <section class="panel"><h2>Cor do contorno</h2><div class="in">
+      <div class="legend"><span class="dot" style="background:var(--ok)"></span><div><strong>Verde:</strong> o documento tem datas e identificadores válidos.</div></div>
+      <div class="legend"><span class="dot" style="background:var(--yel)"></span><div><strong>Amarelo:</strong> o documento tem somente datas ou somente identificadores.</div></div>
+      <div class="legend"><span class="dot" style="background:var(--bad)"></span><div><strong>Vermelho:</strong> nenhuma data nem identificador foi encontrado.</div></div>
+    </div></section>
+    <section class="panel"><h2>Contorno dos cartões Datas e Identificadores</h2><div class="in">
+      <div class="legend"><span class="dot" style="background:var(--ok)"></span><div><strong>Verde:</strong> data lida corretamente (Datas) ou identificador encontrado (Identificadores).</div></div>
+      <div class="legend"><span class="dot" style="background:var(--yel)"></span><div><strong>Amarelo (Datas):</strong> só foi encontrada uma data entre espaços, como 01 01 2025, que não pode ser lida.</div></div>
+      <div class="legend"><span class="dot" style="background:var(--bad)"></span><div><strong>Vermelho:</strong> nada foi encontrado naquela categoria.</div></div>
+    </div></section>
+    <section class="panel"><h2>Alertas possíveis</h2><div class="in">
+      <div class="alert bad"><strong>Nenhum texto extraído.</strong> O PDF pode estar vazio ou ser do tipo imagem (digitalizado). Tente emitir o documento novamente por opções como ‘Extrair para PDF’ ou ‘salvar como’. Se continuar ilegível, entre em contato com o Suporte.</div>
+      <div class="alert bad"><strong>Data não legível.</strong> Foi encontrada uma data como 01 01 2025, que não pode ser lida.</div>
+      <div class="alert"><strong>Nenhuma data reconhecida.</strong> Nenhum dos formatos aceitos aparece no texto.</div>
+      <div class="alert"><strong>Nenhum identificador encontrado.</strong> Não há CPF, CNPJ, CAEPF, CEI ou Inscrição Estadual no texto.</div>
+    </div></section>
+  </div>
+
+  </div>
+</main>
+<script src="js/utils.js"></script>
+<script src="js/pdf-extract.js"></script>
+<script src="js/dates.js"></script>
+<script src="js/identifiers.js"></script>
+<script src="js/text-view.js"></script>
+<script src="js/tables.js"></script>
+<script src="js/log.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

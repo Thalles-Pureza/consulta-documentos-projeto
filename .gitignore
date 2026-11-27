@@ -1,0 +1,15 @@
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Dependências (futuro)
+node_modules/
+
+# Temporários
+*.tmp
+*.log
