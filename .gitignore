@@ -13,3 +13,8 @@ node_modules/
 # Temporários
 *.tmp
 *.log
+
+# Variáveis de ambiente (nunca commitar tokens)
+.env
+.env.*
+!.env.example

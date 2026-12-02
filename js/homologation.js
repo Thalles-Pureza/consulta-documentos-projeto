@@ -1,6 +1,19 @@
 /* ---------- Homologação (API Acessórias / e-Contínuo) ---------- */
 const ACESSORIAS_URL='https://api.acessorias.com/econtinuo';
+const PROXY_URL='/api/econtinuo';
 const TOKEN_KEY='acessorias_api_token';
+let SERVER_CONFIG={hasProxy:false,hasServerToken:false};
+
+async function initServerConfig(){
+  try{
+    const res=await fetch('/api/config');
+    if(res.ok){
+      const data=await res.json();
+      SERVER_CONFIG={hasProxy:true,hasServerToken:Boolean(data&&data.hasServerToken)};
+    }
+  }catch(e){}
+  return SERVER_CONFIG;
+}
 
 function getApiToken(){
   try{return (localStorage.getItem(TOKEN_KEY)||'').trim();}catch(e){return '';}
@@ -73,6 +86,14 @@ function interpretHomologation(p){
     };
   }
 
+  if(p.apiError&&!notFound){
+    return {
+      state:'bad',
+      message:p.apiError,
+      showShortcut:false
+    };
+  }
+
   if(p.homologated===true||(p.apiOk&&!/n[ãa]o\s+(est[áa]\s+)?homologado/i.test(msg))){
     return {
       state:'ok',
@@ -91,19 +112,23 @@ function interpretHomologation(p){
 async function queryAcessoriasApi(file,token){
   const fd=new FormData();
   fd.append('file',file,file.name);
-  const res=await fetch(ACESSORIAS_URL,{
+  const url=SERVER_CONFIG.hasProxy?PROXY_URL:ACESSORIAS_URL;
+  const headers={};
+  if(token)headers['Authorization']=`Bearer ${token}`;
+  const res=await fetch(url,{
     method:'POST',
-    headers:{'Authorization':`Bearer ${token}`},
+    headers,
     body:fd
   });
   const raw=await res.text();
   let data=null;
   try{data=JSON.parse(raw);}catch(e){}
-  const apiMessage=data?(data.message||data.mensagem||data.status||data.detail||raw):raw;
+  const apiError=data?(data.Erro||data.erro||data.error||''):'';
+  const apiMessage=data?(data.message||data.mensagem||data.status||data.detail||apiError||raw):raw;
   const homologated=data&&(data.homologado===true||data.status==='homologado');
-  return {apiOk:res.ok,status:res.status,apiMessage,homologated};
+  return {apiOk:res.ok&&!apiError,status:res.status,apiMessage,apiError,homologated};
 }
 
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={interpretHomologation,ACESSORIAS_URL,TOKEN_KEY};
+  module.exports={interpretHomologation,ACESSORIAS_URL,PROXY_URL,TOKEN_KEY};
 }

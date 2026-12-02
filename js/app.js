@@ -187,13 +187,13 @@ function applyHomologationUi(res){
   sc.hidden=!res.showShortcut;
 }
 function syncTokenBtn(){
-  const tok=getApiToken(),btn=$('#btnToken'),txt=$('#btnTokenTxt');
-  btn.classList.toggle('on',Boolean(tok));
-  txt.textContent=tok?'Token configurado':'Adicionar token';
+  const tok=getApiToken(),hasServer=SERVER_CONFIG.hasServerToken,btn=$('#btnToken'),txt=$('#btnTokenTxt');
+  btn.classList.toggle('on',Boolean(tok||hasServer));
+  txt.textContent=hasServer?'Token protegido (env)':(tok?'Token configurado':'Adicionar token');
 }
 async function verifyHomologation(doc,flags){
-  const tok=getApiToken();
-  if(!tok){
+  const tok=getApiToken(),hasToken=Boolean(tok||SERVER_CONFIG.hasServerToken);
+  if(!hasToken){
     applyHomologationUi(interpretHomologation({hasToken:false,...flags}));
     return;
   }
@@ -201,15 +201,16 @@ async function verifyHomologation(doc,flags){
     applyHomologationUi({state:'',message:'Aguardando documento',showShortcut:false});
     return;
   }
-  if(doc.homologation&&doc.homologation.token===tok){
+  const cacheKey=SERVER_CONFIG.hasServerToken?'__env__':tok;
+  if(doc.homologation&&doc.homologation.token===cacheKey){
     applyHomologationUi(doc.homologation.result);
     return;
   }
   applyHomologationUi({state:'',message:'Consultando homologação…',showShortcut:false});
   try{
-    const api=await queryAcessoriasApi(doc.file,tok);
+    const api=await queryAcessoriasApi(doc.file,SERVER_CONFIG.hasServerToken?'':tok);
     const result=interpretHomologation({hasToken:true,...api,...flags});
-    doc.homologation={token:tok,result};
+    doc.homologation={token:cacheKey,result};
     if(DOCS[CUR]===doc)applyHomologationUi(result);
   }catch(e){
     const result=interpretHomologation({
@@ -238,6 +239,11 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#tokModal').h
 $('#tokSave').onclick=()=>{
   setApiToken($('#tokInput').value);
   syncTokenBtn();
+initServerConfig().then(()=>{
+  syncTokenBtn();
+  if(DOCS[CUR]&&DOCS[CUR].text!==undefined)showDoc(CUR);
+  else verifyHomologation(null,{hasDates:false,hasIds:false,hasText:false});
+});
   closeTokModal();
   if(DOCS[CUR]&&DOCS[CUR].text!==undefined)showDoc(CUR);
   else verifyHomologation(null,{hasDates:false,hasIds:false,hasText:false});
@@ -246,8 +252,18 @@ $('#tokClear').onclick=()=>{
   setApiToken('');
   DOCS.forEach(d=>{delete d.homologation;});
   syncTokenBtn();
+initServerConfig().then(()=>{
+  syncTokenBtn();
+  if(DOCS[CUR]&&DOCS[CUR].text!==undefined)showDoc(CUR);
+  else verifyHomologation(null,{hasDates:false,hasIds:false,hasText:false});
+});
   closeTokModal();
   if(DOCS[CUR]&&DOCS[CUR].text!==undefined)showDoc(CUR);
   else verifyHomologation(null,{hasDates:false,hasIds:false,hasText:false});
 };
 syncTokenBtn();
+initServerConfig().then(()=>{
+  syncTokenBtn();
+  if(DOCS[CUR]&&DOCS[CUR].text!==undefined)showDoc(CUR);
+  else verifyHomologation(null,{hasDates:false,hasIds:false,hasText:false});
+});

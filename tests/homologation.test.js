@@ -63,3 +63,57 @@ test('smoke & segurança: estrutura HTML, URL da API e ausência de token hardco
   const src=fs.readFileSync(path.join(__dirname,'..','js','homologation.js'),'utf8');
   assert.doesNotMatch(src,/Bearer\s+[A-Za-z0-9._-]{10,}/);
 });
+
+const http=require('node:http');
+const {createAppServer}=require('../server.js');
+
+test('servidor: /api/config não expõe o token e .env é bloqueado com 403',async ()=>{
+  const prev=process.env.ACESSORIAS_API_TOKEN;
+  process.env.ACESSORIAS_API_TOKEN='segredo-teste-123';
+  const srv=createAppServer();
+  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+  try{
+    const {port}=srv.address();
+    const cfgRes=await fetch(`http://127.0.0.1:${port}/api/config`);
+    assert.equal(cfgRes.status,200);
+    const cfgText=await cfgRes.text();
+    assert.doesNotMatch(cfgText,/segredo-teste-123/);
+    assert.deepEqual(JSON.parse(cfgText),{hasServerToken:true});
+
+    const envRes=await fetch(`http://127.0.0.1:${port}/.env`);
+    assert.equal(envRes.status,403);
+  }finally{
+    srv.close();
+    if(prev===undefined)delete process.env.ACESSORIAS_API_TOKEN;
+    else process.env.ACESSORIAS_API_TOKEN=prev;
+  }
+});
+
+test('servidor: /api/econtinuo retorna 401 quando não há token configurado',async ()=>{
+  const prev=process.env.ACESSORIAS_API_TOKEN;
+  delete process.env.ACESSORIAS_API_TOKEN;
+  const srv=createAppServer();
+  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+  try{
+    const {port}=srv.address();
+    const res=await fetch(`http://127.0.0.1:${port}/api/econtinuo`,{method:'POST'});
+    assert.equal(res.status,401);
+  }finally{
+    srv.close();
+    if(prev!==undefined)process.env.ACESSORIAS_API_TOKEN=prev;
+  }
+});
+
+test('resposta HTTP 200 com campo Erro não é tratada como homologada',()=>{
+  const r=interpretHomologation({
+    hasToken:true,
+    apiOk:false,
+    apiError:'Necessário infomar todos os campos obrigatórios.',
+    apiMessage:'Necessário infomar todos os campos obrigatórios.',
+    hasDates:true,
+    hasIds:true,
+    hasText:true
+  });
+  assert.equal(r.state,'bad');
+  assert.equal(r.message,'Necessário infomar todos os campos obrigatórios.');
+});
