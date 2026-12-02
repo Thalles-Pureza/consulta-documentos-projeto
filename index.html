@@ -20,7 +20,14 @@
   <a class="item g" href="https://www.sintegra.gov.br/" target="_blank" rel="noopener" aria-label="Sintegra (IE)"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 14v6H4V6h6"/></svg><span class="label">Sintegra</span></a>
 </aside>
 <main>
-  <div class="top">Consulta de documentos <span class="pill">Somente PDF</span></div>
+  <div class="top">
+    <span>Consulta de documentos</span>
+    <span class="pill">Somente PDF</span>
+    <button class="btn sm tok-btn" id="btnToken" type="button" title="Configurar token de usuário da API Acessórias">
+      <span class="tok-dot" id="tokDot" aria-hidden="true"></span>
+      <span id="btnTokenTxt">Adicionar token</span>
+    </button>
+  </div>
   <div class="wrap">
 
   <div id="vMain">
@@ -28,6 +35,11 @@
     <div class="tiles" tabindex="-1">
       <button class="tile" id="tD" data-go="pDatas" type="button"><span class="n" id="nD">–</span>Datas encontradas</button>
       <button class="tile" id="tI" data-go="pIds" type="button"><span class="n" id="nI">–</span>Identificadores</button>
+      <div class="tile tile-h locked" id="tH" role="region" aria-label="Status de homologação">
+        <span class="h-title" id="hTitle">Homologação</span>
+        <span class="h-msg" id="hMsg">Adicione seu token de usuário para fazer esta verificação</span>
+        <button class="btn sm" id="hShortcut" type="button">Adicionar token</button>
+      </div>
     </div>
     <div class="drop" id="drop">
       <button class="nav" id="prev" type="button" aria-label="Documento anterior" title="Documento anterior" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -103,6 +115,19 @@
 
   </div>
 </main>
+<div class="modal-bg" id="tokModal" hidden role="dialog" aria-modal="true" aria-labelledby="tokTitle">
+  <div class="modal">
+    <h2 id="tokTitle">Token da API Acessórias</h2>
+    <p class="ctx">Informe seu token de usuário para habilitar a verificação de homologação via <code>api.acessorias.com/econtinuo</code>. O token fica salvo apenas neste navegador.</p>
+    <label class="tok-lbl" for="tokInput">Token de usuário</label>
+    <input class="tok-in" id="tokInput" type="password" autocomplete="off" placeholder="Cole seu token aqui…">
+    <div class="modal-act">
+      <button class="btn" id="tokSave" type="button">Salvar token</button>
+      <button class="btn alt" id="tokClear" type="button" hidden>Remover token</button>
+      <button class="btn ghost" id="tokCancel" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
 <script src="js/utils.js"></script>
 <script src="js/pdf-extract.js"></script>
 <script src="js/dates.js"></script>
@@ -110,6 +135,7 @@
 <script src="js/text-view.js"></script>
 <script src="js/tables.js"></script>
 <script src="js/log.js"></script>
+<script src="js/homologation.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

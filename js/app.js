@@ -25,6 +25,7 @@ function render(text,name,scroll){
   DATES=dates;IDS=ids;SORT.d={col:'num',dir:1};SORT.i={col:'num',dir:1};SHOW.d=LIM_INIT;SHOW.i=LIM_INIT;drawDates();drawIds();
   $('#texto').innerHTML=hl(text,[...ds.map(x=>({...x,c:'d'})),...is.map(x=>({...x,c:'i'}))]);
   $('#tinfo').textContent=`Ver texto extraído de ${name} (${text.length.toLocaleString('pt-BR')} caracteres)`;
+  verifyHomologation(DOCS[CUR],{hasDates:dates.length>0,hasIds:ids.length>0,hasText:!empty});
 }
 const MAX_DOCS=20,PARALLEL=4;
 let DOCS=[],CUR=0,SKIPMSG='',BUSY=false,RUN=0,SI=0;
@@ -55,7 +56,7 @@ async function handleFiles(files){
   const list=pdfs.slice(0,MAX_DOCS);
   if(pdfs.length>MAX_DOCS)msgs.push(`Limite de ${MAX_DOCS} documentos por vez: ${pdfs.length-MAX_DOCS} arquivo(s) não foram lidos.`);
   SKIPMSG=msgs.join(' ');
-  DOCS=list.map(f=>({name:f.name,state:'wait',frac:0}));
+  DOCS=list.map(f=>({name:f.name,file:f,state:'wait',frac:0}));
   ['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);$('#nD').textContent='–';$('#nI').textContent='–';
   $('#fname').textContent=DOCS[0].name;navUi(0);$('#status').textContent=SKIPMSG;
   const tk=++RUN;lock(true);$('#prog').hidden=false;progUi();
@@ -78,7 +79,7 @@ function showDoc(i,scroll){
   const d=DOCS[i];
   $('#fname').textContent=d.name;navUi(i);
   $('#status').textContent=d.error||(d.state==='done'?SKIPMSG:'Lendo…');
-  if(d.error||d.text===undefined){setState('');['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);$('#nD').textContent='–';$('#nI').textContent='–';return;}
+  if(d.error||d.text===undefined){setState('');['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);$('#nD').textContent='–';$('#nI').textContent='–';verifyHomologation(null,{hasDates:false,hasIds:false,hasText:false});return;}
   render(d.text,d.name,scroll);
 }
 $('#prev').onclick=()=>showDoc(CUR-1);
@@ -175,3 +176,78 @@ document.addEventListener('click',ev=>{
   const cp=ev.target.closest('[data-copy]');
   if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);}catch(e){}}
 });
+
+/* ---------- Homologação e Modal de Token ---------- */
+function applyHomologationUi(res){
+  const tile=$('#tH'),msg=$('#hMsg'),sc=$('#hShortcut');
+  tile.classList.remove('locked','st-ok','st-warn','st-bad');
+  if(res.state==='locked')tile.classList.add('locked');
+  else if(res.state)tile.classList.add('st-'+res.state);
+  msg.textContent=res.message;
+  sc.hidden=!res.showShortcut;
+}
+function syncTokenBtn(){
+  const tok=getApiToken(),btn=$('#btnToken'),txt=$('#btnTokenTxt');
+  btn.classList.toggle('on',Boolean(tok));
+  txt.textContent=tok?'Token configurado':'Adicionar token';
+}
+async function verifyHomologation(doc,flags){
+  const tok=getApiToken();
+  if(!tok){
+    applyHomologationUi(interpretHomologation({hasToken:false,...flags}));
+    return;
+  }
+  if(!doc||!doc.file){
+    applyHomologationUi({state:'',message:'Aguardando documento',showShortcut:false});
+    return;
+  }
+  if(doc.homologation&&doc.homologation.token===tok){
+    applyHomologationUi(doc.homologation.result);
+    return;
+  }
+  applyHomologationUi({state:'',message:'Consultando homologação…',showShortcut:false});
+  try{
+    const api=await queryAcessoriasApi(doc.file,tok);
+    const result=interpretHomologation({hasToken:true,...api,...flags});
+    doc.homologation={token:tok,result};
+    if(DOCS[CUR]===doc)applyHomologationUi(result);
+  }catch(e){
+    const result=interpretHomologation({
+      hasToken:true,
+      error:'Não foi possível consultar a API Acessórias (verifique o token, conexão ou bloqueio CORS).',
+      ...flags
+    });
+    if(DOCS[CUR]===doc)applyHomologationUi(result);
+  }
+}
+function openTokModal(){
+  const tok=getApiToken();
+  $('#tokInput').value=tok;
+  $('#tokClear').hidden=!tok;
+  $('#tokModal').hidden=false;
+  $('#tokInput').focus();
+}
+function closeTokModal(){
+  $('#tokModal').hidden=true;
+}
+$('#btnToken').onclick=openTokModal;
+$('#hShortcut').onclick=openTokModal;
+$('#tokCancel').onclick=closeTokModal;
+$('#tokModal').addEventListener('click',ev=>{if(ev.target.id==='tokModal')closeTokModal();});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#tokModal').hidden)closeTokModal();});
+$('#tokSave').onclick=()=>{
+  setApiToken($('#tokInput').value);
+  syncTokenBtn();
+  closeTokModal();
+  if(DOCS[CUR]&&DOCS[CUR].text!==undefined)showDoc(CUR);
+  else verifyHomologation(null,{hasDates:false,hasIds:false,hasText:false});
+};
+$('#tokClear').onclick=()=>{
+  setApiToken('');
+  DOCS.forEach(d=>{delete d.homologation;});
+  syncTokenBtn();
+  closeTokModal();
+  if(DOCS[CUR]&&DOCS[CUR].text!==undefined)showDoc(CUR);
+  else verifyHomologation(null,{hasDates:false,hasIds:false,hasText:false});
+};
+syncTokenBtn();
