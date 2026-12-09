@@ -3,6 +3,36 @@ function setState(c){
   ['#tD','#tI'].forEach(i=>$(i).className='tile');const d=$('#drop');d.classList.remove('st-ok','st-warn','st-bad');if(c)d.classList.add(c);
   $('#sr').textContent=({'st-ok':'Datas e identificadores encontrados.','st-warn':'Foi encontrado somente um dos tipos de informação.','st-bad':'Nenhuma data ou identificador encontrado.'})[c]||'';
 }
+function tokenUi(){
+  const st=$('#tokenStatus'),inp=$('#homologToken');if(!st||!inp)return;
+  if(typeof HOMOLOG_TOKEN_INVALID!=='undefined'&&HOMOLOG_TOKEN_INVALID){
+    st.textContent='Token inválido — informe um novo token.';st.className='tok-st bad';return;
+  }
+  if(typeof hasHomologToken==='function'&&hasHomologToken()){
+    if(!inp.value)inp.value=getHomologToken();
+    st.textContent='Token ativo (salvo neste navegador)';st.className='tok-st ok';
+  }else{
+    st.textContent='Inativo (leitura local em paralelo)';st.className='tok-st';
+  }
+}
+function homologUi(d){
+  const card=$('#tH'),val=$('#nH'),sub=$('#hSub');if(!card||!val||!sub)return;
+  card.className='tile';
+  if(!d){val.textContent=(typeof hasHomologToken==='function'&&hasHomologToken())?'Pronto':'Inativo';sub.textContent='';return;}
+  if(d.error){card.classList.add('st-gray');val.textContent='Erro ao abrir';sub.textContent='Não foi possível abrir o PDF';return;}
+  if(d.state!=='done'){val.textContent='Consultando…';sub.textContent='';return;}
+  if(!d.homolog){
+    if(typeof hasHomologToken==='function'&&hasHomologToken()){card.classList.add('st-gray');val.textContent='Erro';sub.textContent='Ops, não foi possível ler seu documento. Recarregue a página e tente novamente, por favor';}
+    else{val.textContent='Inativo';sub.textContent='Informe o token para consultar';}
+    return;
+  }
+  const h=d.homolog;
+  if(h.tokenInvalido){card.classList.add('st-gray');val.textContent='Token inválido';sub.textContent=h.orientacao||'';return;}
+  if(h.homologado===true){card.classList.add('st-ok');val.textContent='Homologado';sub.textContent=(h.orientacao||'').replace('Documento homologado no sistema Acessórias.','').trim();return;}
+  if(h.homologado===false){card.classList.add('st-bad');val.textContent='Não homologado';sub.textContent='Solicite a homologação ao Suporte';return;}
+  if(h.status==='imagem'){card.classList.add('st-gray');val.textContent='PDF imagem';sub.textContent='Documento ilegível / sem texto';return;}
+  card.classList.add('st-gray');val.textContent='Indeterminado';sub.textContent=h.orientacao||'';
+}
 function render(text,name,scroll){
   document.querySelectorAll('.panel.collapsed').forEach(p=>setMin(p,false));
   const {dates,unread,spans:ds}=scanDates(text),{ids,drop,dropped,spans:is}=scanIds(text);
@@ -48,28 +78,52 @@ function progUi(){
 }
 async function handleFiles(files){
   if(!files.length||BUSY)return;
-  setState('');
   const pdfs=files.filter(isPdf),msgs=[],skipped=files.length-pdfs.length;
   if(skipped)msgs.push(`${skipped} arquivo(s) ignorado(s) por não serem PDF.`);
-  if(!pdfs.length){$('#status').textContent='Somente arquivos PDF são aceitos.';return;}
+  if(!pdfs.length){setState('');homologUi();$('#status').textContent='Somente arquivos PDF são aceitos.';return;}
+  const hasTok=typeof hasHomologToken==='function'&&hasHomologToken();
+  if(hasTok&&typeof avisoEntrega!=='undefined'&&avisoEntrega){
+    if(!confirm('Atenção: com o token ativo, os documentos serão enviados à API do Acessórias e podem gerar ENTREGA REAL caso o CNPJ seja reconhecido no sistema. Deseja continuar?'))return;
+  }
+  setState('');
   const list=pdfs.slice(0,MAX_DOCS);
   if(pdfs.length>MAX_DOCS)msgs.push(`Limite de ${MAX_DOCS} documentos por vez: ${pdfs.length-MAX_DOCS} arquivo(s) não foram lidos.`);
   SKIPMSG=msgs.join(' ');
   DOCS=list.map(f=>({name:f.name,state:'wait',frac:0}));
-  ['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);$('#nD').textContent='–';$('#nI').textContent='–';
+  ['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);$('#nD').textContent='–';$('#nI').textContent='–';homologUi(DOCS[0]);
   $('#fname').textContent=DOCS[0].name;navUi(0);$('#status').textContent=SKIPMSG;
   const tk=++RUN;lock(true);$('#prog').hidden=false;progUi();
-  let next=0;
-  const worker=async()=>{
-    while(next<list.length){
-      const i=next++,d=DOCS[i];d.state='read';progUi();
+  if(hasTok){
+    for(let i=0;i<list.length;i++){
+      const start=Date.now(),d=DOCS[i];d.state='read';progUi();
       try{d.text=await extract(list[i],f=>{d.frac=f;progUi();});}
       catch(e){d.error='Não foi possível abrir o PDF: '+(e.message||'arquivo inválido ou protegido.');}
+      if(!d.error){
+        const localCtx={text:d.text,datesCount:scanDates(d.text).dates.length,idsCount:scanIds(d.text).ids.length};
+        d.homolog=await consultarHomologacaoItem(list[i],localCtx);
+        if(d.homolog&&d.homolog.tokenInvalido)tokenUi();
+      }
       d.state='done';logAdd(d);progUi();
       if(i===0)showDoc(0,list.length===1);
+      else if(i===CUR)homologUi(d);
+      if(i<list.length-1){
+        const wait=Math.max(0,(typeof HOMOLOG_CONFIG!=='undefined'?HOMOLOG_CONFIG.intervalMs:1700)-(Date.now()-start));
+        if(wait>0)await new Promise(r=>setTimeout(r,wait));
+      }
     }
-  };
-  await Promise.all(Array.from({length:Math.min(PARALLEL,list.length)},worker));
+  }else{
+    let next=0;
+    const worker=async()=>{
+      while(next<list.length){
+        const i=next++,d=DOCS[i];d.state='read';progUi();
+        try{d.text=await extract(list[i],f=>{d.frac=f;progUi();});}
+        catch(e){d.error='Não foi possível abrir o PDF: '+(e.message||'arquivo inválido ou protegido.');}
+        d.state='done';logAdd(d);progUi();
+        if(i===0)showDoc(0,list.length===1);
+      }
+    };
+    await Promise.all(Array.from({length:Math.min(PARALLEL,list.length)},worker));
+  }
   lock(false);setTimeout(()=>{if(tk===RUN)$('#prog').hidden=true;},700);
 }
 function showDoc(i,scroll){
@@ -78,6 +132,7 @@ function showDoc(i,scroll){
   const d=DOCS[i];
   $('#fname').textContent=d.name;navUi(i);
   $('#status').textContent=d.error||(d.state==='done'?SKIPMSG:'Lendo…');
+  homologUi(d);
   if(d.error||d.text===undefined){setState('');['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);$('#nD').textContent='–';$('#nI').textContent='–';return;}
   render(d.text,d.name,scroll);
 }
@@ -175,3 +230,6 @@ document.addEventListener('click',ev=>{
   const cp=ev.target.closest('[data-copy]');
   if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);}catch(e){}}
 });
+if($('#tokenSave'))$('#tokenSave').onclick=()=>{setHomologToken($('#homologToken').value);tokenUi();if(!DOCS.length)homologUi();};
+if($('#tokenClear'))$('#tokenClear').onclick=()=>{clearHomologToken();$('#homologToken').value='';tokenUi();if(!DOCS.length)homologUi();};
+tokenUi();homologUi();

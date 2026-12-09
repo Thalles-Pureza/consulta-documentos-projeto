@@ -1,0 +1,406 @@
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+// Carrega os scripts clássicos exatamente como o navegador faz (escopo global compartilhado)
+const root = path.resolve(__dirname, '..');
+const store = {};
+const mockStorage = {
+  getItem: k => (k in store ? store[k] : null),
+  setItem: (k, v) => { store[k] = String(v); },
+  removeItem: k => { delete store[k]; }
+};
+
+const code = ['js/utils.js', 'js/identifiers.js', 'js/homologacao-rules.js', 'js/homologacao-api.js']
+  .map(f => fs.readFileSync(path.join(root, f), 'utf8'))
+  .join('\n') +
+  '\nreturn { esc, cpfOk, cnpjOk, fCNPJ, scanIds, avisoEntrega, HOMOLOG_CONFIG, HOMOLOG_RULES, normHomologText, classifyHomolog, CNPJ_TESTE_PADRAO, getHomologToken, setHomologToken, clearHomologToken, hasHomologToken, gerarCnpjAlfaTeste, gerarCpfTeste, gerarCaepfTeste, gerarCeiTeste, gerarIeTeste, criarConjuntoIdsTeste, resetIdsTesteSessao, obterIdsTesteParaDocumento, substituirIdentificadoresNoTexto, substituirCnpjNoTexto, criarPdfBytes, prepararArquivoParaHomolog, consultarHomologacaoItem, consultarLoteHomolog };';
+
+const api = new Function('document', 'localStorage', code)({
+  createElement: () => ({}),
+  querySelector: () => ({})
+}, mockStorage);
+
+// Simulador da API https://api.acessorias.com/econtinuo com amostras reais coletadas
+function simulateApi(scenario) {
+  const responses = {
+    A_processado: {
+      status: 200,
+      rawText: '{"msg":"Entrega processada com sucesso! [RELATORIOS - Obriga\\u00e7\\u00e3o nova de novo]","pathFolder":"Fiscal\\/10\\/RELATORIOS\\/2026\\/09\\/doc.pdf"}'
+    },
+    A_reprocessado: {
+      status: 200,
+      rawText: '{"msg":"Entrega reprocessada com sucesso! [RELATORIOS - Obriga\\u00e7\\u00e3o nova de novo]","pathFolder":"Fiscal\\/10\\/RELATORIOS\\/2026\\/09\\/doc.pdf"}'
+    },
+    B_ilegivel: {
+      status: 200,
+      rawText: '{"Erro":"Ileg\\u00edvel"}'
+    },
+    B_nao_identificado: {
+      status: 200,
+      rawText: '{"Erro":"Arquivo nao identificado, entre em contato com o suporte."}'
+    },
+    B_legado_nIdentificado: {
+      status: 200,
+      rawText: '{"Erro":"nIdentificado: Arquivo nao identificado, entre em contato com o suporte"}'
+    },
+    C1_T: {
+      status: 200,
+      rawText: '{"Erro":"Impossivel definir a competencia atraves do documento [T]."}'
+    },
+    C1_1: {
+      status: 200,
+      rawText: '{"Erro":"Impossivel definir a competencia atraves do documento [1]."}'
+    },
+    C1_D: {
+      status: 200,
+      rawText: '{"Erro":"Impossivel definir a competencia atraves do documento [D]."}'
+    },
+    C1_V: {
+      status: 200,
+      rawText: '{"Erro":"Impossivel definir a competencia atraves do documento [V]."}'
+    },
+    C2_com_id: {
+      status: 200,
+      rawText: '{"Erro":"Cadastro 10.764.327\\/0001-93 inexistente."}'
+    },
+    C2_sem_id: {
+      status: 200,
+      rawText: '{"Erro":"Cadastro  inexistente."}'
+    },
+    C3_ja_realizada: {
+      status: 200,
+      rawText: '{"Erro":"Entrega [RELATORIOS para 10.557.523\\/0002-78] ja realizada na Comp. 09\\/2026."}'
+    },
+    C4_demanda_inexistente: {
+      status: 200,
+      rawText: '{"Erro":"Entrega [RELATORIOS para 10.557.523\\/0002-78] inexistente [Comp. 09\\/2026]."}'
+    },
+    C5_sem_obrigacao: {
+      status: 200,
+      rawText: '{"Erro":"Favor indicar obrigacao correspondente ao tipo RELATORIOS."}'
+    },
+    C6_empresa_sem_obrigacao: {
+      status: 200,
+      rawText: '{"Erro":"Empresa 10.557.523\\/0002-78 nao possui a obrigacao RELATORIOS."}'
+    },
+    D_auth_401: {
+      status: 401,
+      rawText: '{"Erro":"Token invalido"}'
+    },
+    D_auth_403: {
+      status: 403,
+      rawText: ''
+    },
+    D_timeout: {
+      errorType: 'timeout'
+    },
+    D_network: {
+      errorType: 'network'
+    },
+    D_invalid_json: {
+      status: 200,
+      rawText: '<html>502 Bad Gateway</html>'
+    },
+    D_http_500: {
+      status: 500,
+      rawText: '{"detail":"Erro interno"}'
+    },
+    D_desconhecido: {
+      status: 200,
+      rawText: '{"Erro":"Mensagem nova nao catalogada"}'
+    }
+  };
+  return responses[scenario];
+}
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+}
+
+// 1. Configuração inicial
+test('Configuração padrão avisoEntrega e HOMOLOG_CONFIG', () => {
+  assert.strictEqual(api.avisoEntrega, true);
+  assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 1700);
+  assert.strictEqual(api.HOMOLOG_CONFIG.maxRetries, 3);
+  assert.ok(Array.isArray(api.HOMOLOG_RULES) && api.HOMOLOG_RULES.length >= 10);
+});
+
+// 2. Classe A
+test('Classe A - Entrega processada com sucesso', () => {
+  const res = api.classifyHomolog(simulateApi('A_processado'), { text: 'abc', datesCount: 1, idsCount: 1 });
+  assert.strictEqual(res.classe, 'A');
+  assert.strictEqual(res.homologado, true);
+  assert.strictEqual(res.status, 'homologado');
+  assert.strictEqual(res.bordaCinza, false);
+});
+
+test('Classe A - Entrega reprocessada com sucesso', () => {
+  const res = api.classifyHomolog(simulateApi('A_reprocessado'), { text: 'abc', datesCount: 1, idsCount: 1 });
+  assert.strictEqual(res.classe, 'A');
+  assert.strictEqual(res.homologado, true);
+});
+
+// 3. Classe B
+test('Classe B - Ilegível retornado pela API', () => {
+  const res = api.classifyHomolog(simulateApi('B_ilegivel'), { text: '', datesCount: 0, idsCount: 0 });
+  assert.strictEqual(res.classe, 'B');
+  assert.strictEqual(res.subtipo, 'B_ILEGIVEL');
+  assert.strictEqual(res.status, 'imagem');
+  assert.strictEqual(res.homologado, null);
+});
+
+test('Classe B - Não identificado COM texto local => Não homologado', () => {
+  const res = api.classifyHomolog(simulateApi('B_nao_identificado'), { text: 'Texto extraído do PDF', datesCount: 1, idsCount: 1 });
+  assert.strictEqual(res.classe, 'B');
+  assert.strictEqual(res.subtipo, 'B_NAO_IDENTIFICADO');
+  assert.strictEqual(res.status, 'nao_homologado');
+  assert.strictEqual(res.homologado, false);
+});
+
+test('Classe B - Não identificado SEM texto local => PDF imagem', () => {
+  const res = api.classifyHomolog(simulateApi('B_nao_identificado'), { text: '   ', datesCount: 0, idsCount: 0 });
+  assert.strictEqual(res.classe, 'B');
+  assert.strictEqual(res.subtipo, 'B_IMAGEM');
+  assert.strictEqual(res.status, 'imagem');
+  assert.strictEqual(res.homologado, null);
+});
+
+test('Classe B - Formato legado nIdentificado', () => {
+  const res = api.classifyHomolog(simulateApi('B_legado_nIdentificado'), { text: 'Texto', datesCount: 1, idsCount: 1 });
+  assert.strictEqual(res.classe, 'B');
+  assert.strictEqual(res.homologado, false);
+});
+
+// 4. Classe C (todas indicam homologado: true)
+['C1_T', 'C1_1', 'C1_D', 'C1_V'].forEach(sc => {
+  test('Classe ' + sc + ' => Homologado com aviso de data faltante quando datesCount=0', () => {
+    const res = api.classifyHomolog(simulateApi(sc), { text: 'Texto', datesCount: 0, idsCount: 1 });
+    assert.strictEqual(res.classe, 'C');
+    assert.strictEqual(res.subtipo, 'C1');
+    assert.strictEqual(res.homologado, true);
+    assert.ok(res.orientacao.includes('data válida'));
+  });
+});
+
+test('Classe C2 com CNPJ => Homologado', () => {
+  const res = api.classifyHomolog(simulateApi('C2_com_id'), { text: 'Texto', datesCount: 1, idsCount: 1 });
+  assert.strictEqual(res.classe, 'C');
+  assert.strictEqual(res.subtipo, 'C2');
+  assert.strictEqual(res.homologado, true);
+});
+
+test('Classe C2 sem identificador (dois espaços) => Homologado + alerta de falta de identificador', () => {
+  const res = api.classifyHomolog(simulateApi('C2_sem_id'), { text: 'Texto', datesCount: 0, idsCount: 0 });
+  assert.strictEqual(res.classe, 'C');
+  assert.strictEqual(res.subtipo, 'C2');
+  assert.strictEqual(res.homologado, true);
+  assert.ok(res.orientacao.includes('data válida'));
+  assert.ok(res.orientacao.includes('identificador'));
+});
+
+['C3_ja_realizada', 'C4_demanda_inexistente', 'C5_sem_obrigacao', 'C6_empresa_sem_obrigacao'].forEach(sc => {
+  test('Classe ' + sc + ' => Homologado', () => {
+    const res = api.classifyHomolog(simulateApi(sc), { text: 'Texto', datesCount: 1, idsCount: 1 });
+    assert.strictEqual(res.classe, 'C');
+    assert.strictEqual(res.homologado, true);
+  });
+});
+
+// 5. Classe D (falhas técnicas)
+test('Classe D - Token inválido (401/403)', () => {
+  const r401 = api.classifyHomolog(simulateApi('D_auth_401'));
+  assert.strictEqual(r401.classe, 'D');
+  assert.strictEqual(r401.tokenInvalido, true);
+  assert.strictEqual(r401.bordaCinza, true);
+  assert.strictEqual(r401.homologado, null);
+
+  const r403 = api.classifyHomolog(simulateApi('D_auth_403'));
+  assert.strictEqual(r403.tokenInvalido, true);
+});
+
+test('Classe D - Timeout após 3 tentativas => Indeterminado com borda cinza', () => {
+  const res = api.classifyHomolog(simulateApi('D_timeout'));
+  assert.strictEqual(res.classe, 'D');
+  assert.strictEqual(res.subtipo, 'D_TIMEOUT');
+  assert.strictEqual(res.status, 'indeterminado');
+  assert.strictEqual(res.bordaCinza, true);
+  assert.strictEqual(res.homologado, null);
+  assert.ok(res.orientacao.includes('3 tentativas'));
+});
+
+test('Classe D - Erro de rede, JSON inválido, HTTP 500 e erro desconhecido', () => {
+  ['D_network', 'D_invalid_json', 'D_http_500', 'D_desconhecido'].forEach(sc => {
+    const res = api.classifyHomolog(simulateApi(sc));
+    assert.strictEqual(res.classe, 'D');
+    assert.strictEqual(res.status, 'indeterminado');
+    assert.strictEqual(res.bordaCinza, true);
+    assert.strictEqual(res.homologado, null);
+  });
+});
+
+// 6. Segurança (XSS)
+test('Segurança - esc() neutraliza HTML/JS malicioso', () => {
+  const safe = api.esc('<script>alert("xss")</script>');
+  assert.strictEqual(safe.includes('<script>'), false);
+  assert.ok(safe.includes('&lt;script&gt;'));
+});
+
+// 7. Fase 2: Token em localStorage
+test('Fase 2 - Token em localStorage (salvar, ler, apagar)', () => {
+  assert.strictEqual(api.hasHomologToken(), false);
+  api.setHomologToken('  meu_token_123  ');
+  assert.strictEqual(api.hasHomologToken(), true);
+  assert.strictEqual(api.getHomologToken(), 'meu_token_123');
+  api.clearHomologToken();
+  assert.strictEqual(api.hasHomologToken(), false);
+  assert.strictEqual(api.getHomologToken(), '');
+});
+
+// 8. Fase 2: Gerador offline de CNPJ alfanumérico e substituição no texto
+test('Fase 2 - Gerador offline de CNPJ alfanumérico válido com >= 3 letras e substituição', () => {
+  assert.strictEqual(api.cnpjOk('MLR1GYEG000150'), true);
+  for (let i = 0; i < 20; i++) {
+    const gerado = api.gerarCnpjAlfaTeste();
+    const limpo = gerado.replace(/[^A-Z0-9]/g, '');
+    const letras = (limpo.match(/[A-Z]/g) || []).length;
+    assert.strictEqual(limpo.length, 14);
+    assert.ok(letras >= 3, 'Esperado pelo menos 3 letras no CNPJ gerado: ' + gerado);
+    assert.strictEqual(api.cnpjOk(limpo), true);
+  }
+  const orig = 'Empresa 11.222.333/0001-81 emitiu em 05/03/2024.';
+  const sub = api.substituirCnpjNoTexto(orig);
+  assert.ok(sub.includes(api.CNPJ_TESTE_PADRAO));
+  assert.strictEqual(sub.includes('11.222.333/0001-81'), false);
+});
+
+// 8b. Geradores e substituição de CPF, CAEPF, CEI, IE + rotatividade a cada 10 docs
+test('Fase 3 - Geradores de CPF/CAEPF/CEI/IE, substituição completa e rotatividade a cada 10 docs', () => {
+  for (let i = 0; i < 10; i++) {
+    const cpf = api.gerarCpfTeste();
+    assert.strictEqual(api.cpfOk(cpf.replace(/\D/g, '')), true);
+    assert.match(cpf, /^\d{3}\.\d{3}\.\d{3}-\d{2}$/);
+    assert.match(api.gerarCaepfTeste(), /^\d{3}\.\d{3}\.\d{3}\/\d{3}-\d{2}$/);
+    assert.match(api.gerarCeiTeste(), /^\d{2}\.\d{3}\.\d{5}\/\d{2}$/);
+    assert.match(api.gerarIeTeste(), /^\d{12}$/);
+  }
+
+  const ids = api.criarConjuntoIdsTeste();
+  const texto = 'CNPJ 11.222.333/0001-81 CPF 529.982.247-25 CAEPF 123.456.789/001-01 CEI 12.345.67890/12 IE: 123456789012 e IE: ISENTO';
+  const limpo = api.substituirIdentificadoresNoTexto(texto, ids);
+  assert.strictEqual(limpo.includes('11.222.333/0001-81'), false);
+  assert.strictEqual(limpo.includes('529.982.247-25'), false);
+  assert.strictEqual(limpo.includes('123.456.789/001-01'), false);
+  assert.strictEqual(limpo.includes('12.345.67890/12'), false);
+  assert.strictEqual(limpo.includes('123456789012'), false);
+  assert.ok(limpo.includes(ids.CNPJ));
+  assert.ok(limpo.includes(ids.CPF));
+  assert.ok(limpo.includes(ids.CAEPF));
+  assert.ok(limpo.includes(ids.CEI));
+  assert.ok(limpo.includes(ids['Inscrição Estadual']));
+  assert.ok(limpo.includes('ISENTO'));
+
+  // Rotatividade: mesmos IDs nos 10 primeiros docs, novos IDs no 11º e após reset de sessão
+  api.resetIdsTesteSessao();
+  const primeiro = api.obterIdsTesteParaDocumento();
+  for (let d = 2; d <= 10; d++) {
+    assert.strictEqual(api.obterIdsTesteParaDocumento(), primeiro);
+  }
+  const decimoPrimeiro = api.obterIdsTesteParaDocumento();
+  assert.notStrictEqual(decimoPrimeiro, primeiro);
+  api.resetIdsTesteSessao();
+  const novaSessao = api.obterIdsTesteParaDocumento();
+  assert.notStrictEqual(novaSessao, decimoPrimeiro);
+});
+
+// 9. Fase 2: Geração de PDF mínimo válido em memória
+test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
+  const bytes = api.criarPdfBytes('Relatorio teste\nCNPJ ML.R1G.YEG/0001-50');
+  const txt = Buffer.from(bytes).toString('latin1');
+  assert.ok(txt.startsWith('%PDF-1.4'));
+  assert.ok(txt.includes('%%EOF'));
+  assert.ok(txt.includes('ML.R1G.YEG/0001-50'));
+});
+
+// 10. Fase 2 (assíncronos): 3 tentativas em timeout e fila sequencial de 1700 ms
+(async () => {
+  let attempts = 0;
+  const timeoutFetch = () => {
+    attempts++;
+    const err = new Error('Aborted');
+    err.name = 'AbortError';
+    return Promise.reject(err);
+  };
+  const rTimeout = await api.consultarHomologacaoItem(
+    new Blob(['pdf'], { type: 'application/pdf' }),
+    { text: 'Documento 11.222.333/0001-81', datesCount: 1, idsCount: 1 },
+    { token: 'tok', fetchImpl: timeoutFetch, timeoutMs: 50, maxRetries: 3 }
+  );
+  assert.strictEqual(attempts, 3);
+  assert.strictEqual(rTimeout.subtipo, 'D_TIMEOUT');
+  assert.strictEqual(rTimeout.bordaCinza, true);
+  passed++;
+
+  const delays = [];
+  const okFetch = async () => ({
+    status: 200,
+    text: async () => '{"Erro":"Cadastro ML.R1G.YEG/0001-50 inexistente."}'
+  });
+  const lote = await api.consultarLoteHomolog(
+    [
+      { file: new Blob(['a']), localCtx: { text: 'doc 1', datesCount: 1, idsCount: 1 } },
+      { file: new Blob(['b']), localCtx: { text: 'doc 2', datesCount: 1, idsCount: 1 } }
+    ],
+    null,
+    {
+      token: 'tok',
+      fetchImpl: okFetch,
+      intervalMs: 1700,
+      delayFn: async ms => { delays.push(ms); }
+    }
+  );
+  assert.strictEqual(lote.length, 2);
+  assert.strictEqual(lote[0].homologado, true);
+  assert.strictEqual(delays.length, 1);
+  assert.ok(delays[0] > 1500 && delays[0] <= 1700);
+  passed++;
+
+  // 11. Fase 3: Log guarda apenas status de homologação (sem mensagem de erro nem pathFolder)
+  const logBox = { innerHTML: '' };
+  const logClear = { onclick: null };
+  const logCode = ['js/utils.js', 'js/dates.js', 'js/identifiers.js', 'js/log.js']
+    .map(f => fs.readFileSync(path.join(root, f), 'utf8'))
+    .join('\n') + '\nreturn { logAdd, drawLog };';
+  const logApi = new Function('document', 'localStorage', logCode)(
+    {
+      createElement: () => ({}),
+      querySelector: q => (q === '#logBox' ? logBox : q === '#logClear' ? logClear : {})
+    },
+    mockStorage
+  );
+  logApi.logAdd({
+    name: 'relatorio.pdf',
+    text: '05/03/2024 11.222.333/0001-81',
+    homolog: { homologado: true, motivoInterno: 'Fiscal/10/pathFolder_secreto' }
+  });
+  logApi.logAdd({
+    name: 'nao_homolog.pdf',
+    text: 'Texto qualquer',
+    homolog: { homologado: false, motivoInterno: 'Arquivo nao identificado' }
+  });
+  logApi.drawLog();
+  const savedLog = mockStorage.getItem('cd_log') || '';
+  assert.ok(savedLog.includes('"hom":"homologado"'));
+  assert.ok(savedLog.includes('"hom":"nao_homologado"'));
+  assert.strictEqual(savedLog.includes('pathFolder_secreto'), false);
+  assert.ok(logBox.innerHTML.includes('Homologado'));
+  assert.ok(logBox.innerHTML.includes('Não homologado'));
+  passed++;
+
+  console.log(`Todos os ${passed} testes das Fases 1, 2 e 3 passaram com sucesso!`);
+})().catch(err => {
+  console.error(err);
+  process.exit(1);
+});

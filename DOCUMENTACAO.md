@@ -108,14 +108,16 @@ consulta-documentos-projeto/
 ├── DOCUMENTACAO.md     este arquivo
 ├── css/styles.css      todo o visual (tokens em :root, tema claro/escuro, responsivo)
 └── js/                 scripts clássicos, escopo global compartilhado
-    1 utils.js          $(), esc(), mask(), ctx(), MES/NM/MESES, vd(), yok(), p2()
-    2 pdf-extract.js    extract(file,onPage)
-    3 dates.js          DATE_RULES, scanDates(t)
-    4 identifiers.js    cpfOk, cnpjOk, fCPF, fCNPJ, scanIds(t), LINK
-    5 text-view.js      LS, wrapLines, lineAt, rp, hl
-    6 tables.js         DATES/IDS, SORT, KEYS, cmp, sorted, th, drawDates, drawIds
-    7 log.js            LOG, logSave, summary, logAdd, drawLog, botão "Limpar log"
-    8 app.js            setState, render, leitura em lote, navegação, teclado, balões, painéis
+    1 utils.js              $(), esc(), mask(), ctx(), MES/NM/MESES, vd(), yok(), p2()
+    2 pdf-extract.js        extract(file,onPage)
+    3 dates.js              DATE_RULES, scanDates(t)
+    4 identifiers.js        cpfOk, cnpjOk, fCPF, fCNPJ, scanIds(t), LINK
+    5 homologacao-rules.js  avisoEntrega, HOMOLOG_CONFIG, HOMOLOG_RULES, classifyHomolog()
+    6 homologacao-api.js    token (localStorage), gerarCnpjAlfaTeste(), PDF sanitizado, fila 1,7s
+    7 text-view.js          LS, wrapLines, lineAt, rp, hl
+    8 tables.js             DATES/IDS, SORT, KEYS, cmp, sorted, th, drawDates, drawIds
+    9 log.js                LOG, logSave, summary, logAdd, drawLog, botão "Limpar log"
+   10 app.js                setState, tokenUi, homologUi, render, leitura em lote, navegação, teclado
 ```
 
 **A ordem das tags `<script>` importa**: todos compartilham o escopo global (funções e `let/const` de topo). Os scripts ficam no fim do `<body>`, depois do DOM. `log.js` e `app.js` executam código no carregamento (leem o DOM e o `localStorage`).
@@ -126,18 +128,17 @@ Tamanhos aproximados: `index.html` 11 KB, `styles.css` 12 KB, `app.js` 11 KB, de
 
 ## 7. Identidade visual
 
-Tokens em `:root` de `css/styles.css` (há valores para o tema escuro via `prefers-color-scheme` e via `data-theme="dark"`):
+Tokens em `:root` de `css/styles.css` alinhados ao tema escuro da **Intranet Acessórias**:
 
-| Token | Valor (claro) | Uso |
+| Token | Valor | Uso |
 |---|---|---|
-| `--nav`, `--nav2`, `--navd` | `#0f3a7d`, `#164a98`, `#0a2c63` | barra lateral (degradê azul-marinho) |
-| `--btn` | `#0d8bff` | botões, barra de progresso, foco |
-| `--gold`, `--gold2` | `#e3b870`, `#b9854a` | dourado/bronze: logo, introdução, datas, botões dourados |
-| `--bg`, `--card`, `--top`, `--soft`, `--bd` | `#efefef`, `#fff`, `#fff`, `#f5f7fa`, `#e0e2e6` | fundo e superfícies |
-| `--blue`, `--ico` | `#2f7fc1`, `#5ba0d0` | azul de destaque e ícones; **identificadores** usam `#2f7fc1` |
-| `--green` | `#6f9422` | rótulos dos cartões (verde do print do Acessórias) |
-| `--ok`, `--yel`, `--bad` | `#2e9b4e`, `#e6b012`, `#d93025` | estados verde, amarelo, vermelho |
-| `--red` | `#a52a2a` | vinho do print (hoje pouco usado) |
+| `--nav`, `--nav2`, `--navd` | `#0b111c`, `#162133`, `#0b111c` | barra lateral escura com borda `--bd` |
+| `--btn`, `--btn-tx` | `#78a7d6`, `#0c131f` | botões principais (azul-aço da intranet), barra de progresso, foco |
+| `--gold`, `--gold2` | `#d8b26e`, `#b9854a` | dourado/bronze: logo, linha inferior da barra superior, introdução, datas |
+| `--bg`, `--card`, `--top`, `--soft`, `--bd` | `#0c131f`, `#162133`, `#0b111c`, `#1b283d`, `#25344d` | fundo azul-marinho escuro, cartões ardósia e bordas |
+| `--blue`, `--ico` | `#78a7d6` | azul de destaque e ícones |
+| `--green` | `#a5c85a` | rótulos dos cartões |
+| `--ok`, `--yel`, `--bad` | `#38b86c`, `#e6b012`, `#e05247` | estados verde, amarelo, vermelho (e `#9aa0a6` cinza em `.st-gray`) |
 
 - Fonte Plus Jakarta Sans, cantos arredondados (14 a 20 px), sombras suaves.
 - **Bronze = datas** (`--gold2`), **azul = identificadores** (`#2f7fc1`), em marcas do texto, balões, números e selos.
@@ -454,7 +455,7 @@ Dados úteis para teste: CPF válido `529.982.247-25`; CNPJ válidos `11.222.333
 
 ## 18. Como rodar e publicar
 
-**Local (Windows, CMD):** `cd /d caminho\consulta-documentos-projeto` e depois `python -m http.server 8080` (ou `py -m http.server 8080`); abrir http://localhost:8080. Não digitar a linha de comentário com `#`. Também funciona abrindo o `index.html` direto (o log fica separado do que é salvo no `localhost`).
+**Local (Windows, PowerShell/CMD com proxy sem CORS):** `cd "caminho\consulta-documentos-projeto"` e depois `node server.js`; abrir http://localhost:8080. O `server.js` serve os arquivos estáticos e repassa `POST /api/econtinuo` para `https://api.acessorias.com/econtinuo` sem gravar dados em disco ou logs. Também funciona abrindo apenas os estáticos (sem consulta de homologação via API por causa do CORS).
 
 **Publicar:** copiar a pasta para qualquer hospedagem estática (Netlify, Cloudflare Pages, Vercel, GitHub Pages, Nginx, Apache, IIS). Não há compilação. Considerar restringir o acesso (o site pode ser usado com documentos de clientes) e, em redes restritas, hospedar localmente pdf.js (`pdf.min.js` e `pdf.worker.min.js` 3.11.174; a URL do worker está em `js/pdf-extract.js`) e a fonte.
 
@@ -462,4 +463,15 @@ Dados úteis para teste: CPF válido `529.982.247-25`; CNPJ válidos `11.222.333
 
 ## 19. Mapa de ids do DOM (referência rápida)
 
-Menu: `[data-view]` = `vMain`, `vDatas`, `vIds`, `vAlertas`, `vLog`. Telas: `#vMain`, `#vDatas`, `#vIds`, `#vAlertas`, `#vLog` (`#logBox`, `#logClear`). Principal: `#tD`/`#nD`, `#tI`/`#nI`, `#drop`, `#prev`, `#next`, `#fname`, `#cnt`, `#pick`, `#file`, `#status`, `#sr`, `#prog` (`#progTxt`, `#progCnt`, `#progFill`), `#pAlertas` (`#alertas`), `#pDatas` (`#datas`), `#pIds` (`#ids`), `#pTexto` (`#goMsg`, `#tinfo`, `#texto`). Classes úteis: `.panel`, `.collapsed`, `.min`, `.sortb`, `.bn`, `.go`, `.rpw`, `.tip`, `.flash`, `.st-ok|st-warn|st-bad`, `mark.d`, `mark.i`, `mark.sel`, `.bal`, `.L`, `.g`, `.t`, `.lg`, `.item`, `.open`, `.active`.
+Menu: `[data-view]` = `vMain`, `vDatas`, `vIds`, `vAlertas`, `vLog`. Telas: `#vMain`, `#vDatas`, `#vIds`, `#vAlertas`, `#vLog` (`#logBox`, `#logClear`). Principal: `#tD`/`#nD`, `#tI`/`#nI`, `#tH`/`#nH`/`#hSub`, `#tokenBox` (`#homologToken`, `#tokenSave`, `#tokenClear`, `#tokenStatus`), `#drop`, `#prev`, `#next`, `#fname`, `#cnt`, `#pick`, `#file`, `#status`, `#sr`, `#prog` (`#progTxt`, `#progCnt`, `#progFill`), `#pAlertas` (`#alertas`), `#pDatas` (`#datas`), `#pIds` (`#ids`), `#pTexto` (`#goMsg`, `#tinfo`, `#texto`). Classes úteis: `.panel`, `.collapsed`, `.min`, `.sortb`, `.bn`, `.go`, `.rpw`, `.tip`, `.flash`, `.st-ok|st-warn|st-bad|st-gray`, `mark.d`, `mark.i`, `mark.sel`, `.bal`, `.L`, `.g`, `.t`, `.lg`, `.item`, `.open`, `.active`.
+
+---
+
+## 20. Consulta de Homologação (Acessórias `/econtinuo`)
+
+- **Token:** informado em `#homologToken` (`type="password"`), salvo em `localStorage` (`cd_homolog_token`), nunca exposto em logs/URL. Quando inválido (`401`/`403`), reporta diretamente em `#tokenStatus` e em `#tH` na próxima consulta.
+- **Lote com vs. sem token:** sem token ativo, mantém `PARALLEL = 4` e `#tH` fica `Inativo`. Com token ativo, processa **1 documento por vez** com intervalo de **`1700 ms`** (`HOMOLOG_CONFIG.intervalMs`) entre inícios, até **`3` tentativas** em caso de timeout (`HOMOLOG_CONFIG.maxRetries`, `30000 ms`).
+- **Aviso de entrega real:** controlado por `avisoEntrega = true` em `js/homologacao-rules.js` (altere para `false` para desativar).
+- **Sanitização e rotatividade de identificadores:** controlada por `usarPdfSanitizado = true` em `js/homologacao-api.js`; quando o PDF tem texto extraído, substitui **CNPJ, CPF, CAEPF, CEI e Inscrição Estadual numérica** (mantendo `ISENTO`) por identificadores fictícios/válidos gerados em memória (`gerarCnpjAlfaTeste()` com pelo menos 3 letras, `gerarCpfTeste()` com dígitos válidos, `gerarCaepfTeste()`, `gerarCeiTeste()` e `gerarIeTeste()`). O conjunto rotaciona automaticamente a cada **10 documentos** (`ROTACAO_MAX_DOCS = 10`) e a cada fechamento/recarregamento da página (`HOMOLOG_SESSION_IDS` em memória).
+- **Regras editáveis:** `HOMOLOG_RULES` em `js/homologacao-rules.js` (Classes A, B, C1–C6, D).
+- **Testes:** `node tests/homologacao.test.js` (28 testes automatizados em Node com simulador da API).

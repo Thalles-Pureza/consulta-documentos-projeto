@@ -27,14 +27,14 @@ Os arquivos compartilham o mesmo escopo global. Por isso a **ordem** das tags `<
 
 ## Como rodar localmente
 
-Abra o `index.html` no navegador ou, de preferência, sirva a pasta:
+Para usar também a **Consulta de Homologação** (que precisa do proxy local sem CORS), rode com Node.js:
 
-```
-python3 -m http.server 8080
+```powershell
+node server.js
 # depois acesse http://localhost:8080
 ```
 
-É preciso internet para carregar o leitor de PDF (pdf.js, do cdnjs) e a fonte (Google Fonts).
+Sem token configurado, o site continua funcionando localmente em paralelo (`PARALLEL = 4`) apenas para extração de datas e identificadores. É preciso internet para carregar o leitor de PDF (pdf.js, do cdnjs), a fonte (Google Fonts) e consultar a API Acessórias.
 
 ## Como publicar
 

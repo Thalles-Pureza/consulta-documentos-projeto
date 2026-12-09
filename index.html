@@ -28,6 +28,14 @@
     <div class="tiles" tabindex="-1">
       <button class="tile" id="tD" data-go="pDatas" type="button"><span class="n" id="nD">–</span>Datas encontradas</button>
       <button class="tile" id="tI" data-go="pIds" type="button"><span class="n" id="nI">–</span>Identificadores</button>
+      <div class="tile" id="tH" aria-live="polite"><span class="n n-sm" id="nH">Inativo</span><span>Homologação</span><span class="tile-sub" id="hSub"></span></div>
+    </div>
+    <div class="tok-box" id="tokenBox">
+      <label class="tok-lbl" for="homologToken">Token API:</label>
+      <input class="tok-in" type="password" id="homologToken" placeholder="Informe o token para consultar homologação" autocomplete="off">
+      <button class="btn sm" id="tokenSave" type="button">Salvar</button>
+      <button class="btn sm alt" id="tokenClear" type="button">Apagar</button>
+      <span class="tok-st" id="tokenStatus" role="status"></span>
     </div>
     <div class="drop" id="drop">
       <button class="nav" id="prev" type="button" aria-label="Documento anterior" title="Documento anterior" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -107,6 +115,8 @@
 <script src="js/pdf-extract.js"></script>
 <script src="js/dates.js"></script>
 <script src="js/identifiers.js"></script>
+<script src="js/homologacao-rules.js"></script>
+<script src="js/homologacao-api.js"></script>
 <script src="js/text-view.js"></script>
 <script src="js/tables.js"></script>
 <script src="js/log.js"></script>
