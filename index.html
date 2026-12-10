@@ -50,12 +50,18 @@
       <div class="prog-bar"><span id="progFill"></span></div>
     </div>
     <section class="panel" id="pAlertas" hidden tabindex="-1" aria-labelledby="hAlertas"><h2><span id="hAlertas">Alertas</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in" id="alertas"></div></section>
-    <div class="keep-row" data-for="pDatas" hidden><label class="chk-open"><input type="checkbox" data-keep="pDatas" checked><span>Trazer caixa aberta na consulta?</span></label></div>
-    <section class="panel" id="pDatas" hidden tabindex="-1" aria-labelledby="hDatas"><h2><span id="hDatas">Datas identificadas</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in wrapx" id="datas"></div></section>
-    <div class="keep-row" data-for="pIds" hidden><label class="chk-open"><input type="checkbox" data-keep="pIds" checked><span>Trazer caixa aberta na consulta?</span></label></div>
-    <section class="panel" id="pIds" hidden tabindex="-1" aria-labelledby="hIds"><h2><span id="hIds">Identificadores e consulta na Receita Federal</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in wrapx" id="ids"></div></section>
-    <div class="keep-row" data-for="pTexto" hidden><label class="chk-open"><input type="checkbox" data-keep="pTexto" checked><span>Trazer caixa aberta na consulta?</span></label></div>
-    <section class="panel" id="pTexto" hidden tabindex="-1" aria-labelledby="hTexto"><h2><span id="hTexto">Texto extraído</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in"><p class="ctx">Datas em bronze e identificadores em azul. Cada ocorrência tem o seu próprio número, na ordem do texto e separado por categoria. A coluna da esquerda numera as linhas (1, 5, 10, 15…).</p><p class="ctx" id="goMsg" role="status"></p><details open><summary id="tinfo">Ver texto</summary><div class="txt" id="texto"></div></details></div></section>
+    <div class="panel-row" data-for="pDatas" hidden>
+      <section class="panel" id="pDatas" hidden tabindex="-1" aria-labelledby="hDatas"><h2><span id="hDatas">Datas identificadas</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in wrapx" id="datas"></div></section>
+      <label class="chk-open"><input type="checkbox" data-keep="pDatas" checked><span>Exibir completo</span></label>
+    </div>
+    <div class="panel-row" data-for="pIds" hidden>
+      <section class="panel" id="pIds" hidden tabindex="-1" aria-labelledby="hIds"><h2><span id="hIds">Identificadores e consulta na Receita Federal</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in wrapx" id="ids"></div></section>
+      <label class="chk-open"><input type="checkbox" data-keep="pIds" checked><span>Exibir completo</span></label>
+    </div>
+    <div class="panel-row" data-for="pTexto" hidden>
+      <section class="panel" id="pTexto" hidden tabindex="-1" aria-labelledby="hTexto"><h2><span id="hTexto">Texto extraído</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in"><p class="ctx">Datas em bronze e identificadores em azul. Cada ocorrência tem o seu próprio número, na ordem do texto e separado por categoria. A coluna da esquerda numera as linhas (1, 5, 10, 15…).</p><p class="ctx" id="goMsg" role="status"></p><details open><summary id="tinfo">Ver texto</summary><div class="txt" id="texto"></div></details></div></section>
+      <label class="chk-open"><input type="checkbox" data-keep="pTexto" checked><span>Exibir completo</span></label>
+    </div>
   </div>
 
   <div class="guide" id="vDatas" hidden>

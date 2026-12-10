@@ -47,7 +47,7 @@ function initKeepOpen(){
     cb.addEventListener('change',saveKeepOpen);
   });
 }
-function syncKeepRows(){document.querySelectorAll('.keep-row').forEach(r=>{const p=$('#'+r.dataset.for);r.hidden=!p||p.hidden;});}
+function syncKeepRows(){document.querySelectorAll('.panel-row').forEach(r=>{const p=$('#'+r.dataset.for);r.hidden=!p||p.hidden;});}
 function render(text,name,scroll){
   setMin($('#pAlertas'),false);
   ['pDatas','pIds','pTexto'].forEach(id=>{
