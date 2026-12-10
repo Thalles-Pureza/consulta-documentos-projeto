@@ -17,13 +17,14 @@ function tokenUi(){
 }
 function homologUi(d){
   const card=$('#tH'),val=$('#nH'),sub=$('#hSub');if(!card||!val||!sub)return;
-  card.className='tile';
+  const semTokMsg='Devido à falta de token salvo durante a consulta, não foi possível validar essa informação';
+  card.className='tile';card.removeAttribute('data-tip');card.removeAttribute('title');
   if(!d){val.textContent=(typeof hasHomologToken==='function'&&hasHomologToken())?'Pronto':'Inativo';sub.textContent='';return;}
   if(d.error){card.classList.add('st-gray');val.textContent='Erro ao abrir';sub.textContent='Não foi possível abrir o PDF';return;}
   if(d.state!=='done'){val.textContent='Consultando…';sub.textContent='';return;}
   if(!d.homolog){
     if(typeof hasHomologToken==='function'&&hasHomologToken()){card.classList.add('st-gray');val.textContent='Erro';sub.textContent='Ops, não foi possível ler seu documento. Recarregue a página e tente novamente, por favor';}
-    else{val.textContent='Inativo';sub.textContent='Informe o token para consultar';}
+    else{card.classList.add('st-gray');val.textContent='Sem token';sub.textContent='Consulta não realizada';card.setAttribute('data-tip',semTokMsg);card.title=semTokMsg;}
     return;
   }
   const h=d.homolog;
@@ -183,9 +184,9 @@ const dz=$('#drop');
 dz.addEventListener('drop',ev=>handleFiles([...ev.dataTransfer.files]));
 
 const tip=document.createElement('div');tip.className='tip';tip.hidden=true;document.body.appendChild(tip);
-function showTip(el){tip.innerHTML=el.classList.contains('exc')?'<strong>Descartadas por dígito verificador inválido:</strong>'+el.dataset.list.split('|').map(x=>`<div>${esc(x)}</div>`).join(''):'Repete em: '+el.dataset.rep.split(',').map(n=>`<span class="bn ${el.dataset.c} s">${n}</span>`).join('');tip.hidden=false;const r=el.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(r.left,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=(r.bottom+6)+'px';}
-['mouseover','focusin'].forEach(e=>document.addEventListener(e,ev=>{const el=ev.target.closest&&ev.target.closest('.rpw,.exc');if(el)showTip(el);}));
-['mouseout','focusout'].forEach(e=>document.addEventListener(e,ev=>{if(ev.target.closest&&ev.target.closest('.rpw,.exc'))tip.hidden=true;}));
+function showTip(el){tip.innerHTML=el.dataset.tip?esc(el.dataset.tip):el.classList.contains('exc')?'<strong>Descartadas por dígito verificador inválido:</strong>'+el.dataset.list.split('|').map(x=>`<div>${esc(x)}</div>`).join(''):'Repete em: '+el.dataset.rep.split(',').map(n=>`<span class="bn ${el.dataset.c} s">${n}</span>`).join('');tip.hidden=false;const r=el.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(r.left,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=(r.bottom+6)+'px';}
+['mouseover','focusin'].forEach(e=>document.addEventListener(e,ev=>{const el=ev.target.closest&&ev.target.closest('.rpw,.exc,[data-tip]');if(el)showTip(el);}));
+['mouseout','focusout'].forEach(e=>document.addEventListener(e,ev=>{if(ev.target.closest&&ev.target.closest('.rpw,.exc,[data-tip]'))tip.hidden=true;}));
 function setMin(p,c){p.classList.toggle('collapsed',c);const b=p.querySelector('.min');if(b){b.setAttribute('aria-expanded',String(!c));b.setAttribute('aria-label',c?'Expandir':'Minimizar');b.title=c?'Expandir':'Minimizar';}}
 document.addEventListener('click',ev=>{const h=ev.target.closest('.panel h2');if(h&&h.querySelector('.min')){const p=h.closest('.panel');setMin(p,!p.classList.contains('collapsed'));}});
 document.addEventListener('click',ev=>{

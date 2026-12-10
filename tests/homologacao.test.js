@@ -367,7 +367,7 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   assert.ok(delays[0] > 1500 && delays[0] <= 1700);
   passed++;
 
-  // 11. Fase 3: Log guarda apenas status de homologação (sem mensagem de erro nem pathFolder)
+  // 11. Fase 3: Log sem Alertas, cores ok/bad/cinza e legenda de falta de token
   const logBox = { innerHTML: '' };
   const logClear = { onclick: null };
   const logCode = ['js/utils.js', 'js/dates.js', 'js/identifiers.js', 'js/log.js']
@@ -386,6 +386,10 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
     homolog: { homologado: true, motivoInterno: 'Fiscal/10/pathFolder_secreto' }
   });
   logApi.logAdd({
+    name: 'so_espacos_sem_token.pdf',
+    text: 'Data 01 01 2025 apenas com espacos e sem id'
+  });
+  logApi.logAdd({
     name: 'nao_homolog.pdf',
     text: 'Texto qualquer',
     homolog: { homologado: false, motivoInterno: 'Arquivo nao identificado' }
@@ -395,8 +399,15 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   assert.ok(savedLog.includes('"hom":"homologado"'));
   assert.ok(savedLog.includes('"hom":"nao_homologado"'));
   assert.strictEqual(savedLog.includes('pathFolder_secreto'), false);
-  assert.ok(logBox.innerHTML.includes('Homologado'));
-  assert.ok(logBox.innerHTML.includes('Não homologado'));
+  assert.strictEqual(logBox.innerHTML.includes('alerta'), false);
+  assert.ok(logBox.innerHTML.includes('<span class="lg ok">1 data</span>'));
+  assert.ok(logBox.innerHTML.includes('<span class="lg ok">1 identificador</span>'));
+  assert.ok(logBox.innerHTML.includes('<span class="lg bad">0 datas</span>'));
+  assert.ok(logBox.innerHTML.includes('<span class="lg bad">0 identificadores</span>'));
+  assert.ok(logBox.innerHTML.includes('<span class="lg ok">Homologado</span>'));
+  assert.ok(logBox.innerHTML.includes('<span class="lg bad">Não homologado</span>'));
+  assert.ok(logBox.innerHTML.includes('Sem token'));
+  assert.ok(logBox.innerHTML.includes('Devido à falta de token salvo durante a consulta, não foi possível validar essa informação'));
   passed++;
 
   console.log(`Todos os ${passed} testes das Fases 1, 2 e 3 passaram com sucesso!`);

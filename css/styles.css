@@ -104,7 +104,7 @@ button.bn{border:0;font-family:inherit;cursor:pointer}button.bn:hover{filter:bri
 .prog-bar span{display:block;height:100%;width:0;background:var(--btn);border-radius:6px;transition:width .2s}
 body.busy,body.busy *{cursor:progress!important}
 .lg{display:inline-block;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:700;margin:2px 6px 2px 0;color:#fff;white-space:nowrap}
-.lg.a{background:var(--soft);color:var(--mut)}.lg.a.on{background:var(--yel);color:#2b2100}.lg.d{background:var(--gold2)}.lg.i{background:#2f7fc1}.lg.g{background:var(--bad)}.lg.h-ok{background:var(--ok)}.lg.h-no{background:var(--bad)}.lg.h-ind{background:#7b828a}
+.lg.a{background:var(--soft);color:var(--mut)}.lg.a.on{background:var(--yel);color:#2b2100}.lg.d{background:var(--gold2)}.lg.i{background:#2f7fc1}.lg.g{background:var(--bad)}.lg.ok,.lg.h-ok{background:#15561C}.lg.bad,.lg.h-no{background:var(--bad)}.lg.h-ind{background:#7b828a}.lg[data-tip]{cursor:help}
 .flash{box-shadow:0 0 0 3px var(--btn)!important;transition:box-shadow .2s}.tiles.flash{border-radius:20px}
 .panel[tabindex="-1"]:focus,.tiles[tabindex="-1"]:focus{outline:none}
 .panel[tabindex="-1"]:focus-visible,.tiles[tabindex="-1"]:focus-visible{box-shadow:0 0 0 2px var(--btn)}.tiles[tabindex="-1"]:focus-visible{border-radius:20px}

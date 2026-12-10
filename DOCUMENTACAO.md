@@ -308,7 +308,7 @@ A página **não rola sozinha** após a leitura (pedido do usuário).
 - Legenda e `#goMsg` ficam acima do texto; o `<details>` abre expandido.
 
 ### Log (`#vLog`)
-- Tabela: **Horário** (formato `dd/mm/aaaa hh:mm:ss`), **Arquivo**, **Resultado** (três selos: "N alertas" [amarelo se N>0, cinza se 0], "N datas" [bronze], "N identificadores" [azul]; singular/plural tratados).
+- Tabela: **Horário** (formato `dd/mm/aaaa hh:mm:ss`), **Arquivo**, **Resultado** (três selos: "N datas" [`#15561C` se > 0, vermelho se 0 inclusive quando só houver data separada por espaços], "N identificadores" [`#15561C` se > 0, vermelho se 0] e status de homologação [`Homologado` em `#15561C`, `Não homologado` em vermelho, `Indeterminado` em cinza, ou `Sem token` em cinza com legenda ao passar o mouse: *"Devido à falta de token salvo durante a consulta, não foi possível validar essa informação"*]; o selo de alertas foi removido).
 - Máximo **20** (`LOG_MAX`), mais recente no topo, **persistido** no `localStorage` (`cd_log`). Botão **"Limpar log"**. Cada documento lido gera um registro, no momento em que termina de ser lido.
 
 ### Teclado
