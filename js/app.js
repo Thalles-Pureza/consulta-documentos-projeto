@@ -46,6 +46,7 @@ function initKeepOpen(){
     cb.addEventListener('change',saveKeepOpen);
   });
 }
+function syncKeepRows(){document.querySelectorAll('.keep-row').forEach(r=>{const p=$('#'+r.dataset.for);r.hidden=!p||p.hidden;});}
 function render(text,name,scroll){
   setMin($('#pAlertas'),false);
   ['pDatas','pIds','pTexto'].forEach(id=>{
@@ -67,7 +68,7 @@ function render(text,name,scroll){
   $('#tI').className='tile '+(ids.length?'st-ok':'st-bad');
   $('#nD').textContent=dates.length;$('#nI').textContent=ids.length;
   $('#pAlertas').hidden=!al.length;
-  ['pDatas','pIds','pTexto'].forEach(i=>$('#'+i).hidden=empty);
+  ['pDatas','pIds','pTexto'].forEach(i=>$('#'+i).hidden=empty);syncKeepRows();
   $('#alertas').innerHTML=al.map(([c,h])=>`<div class="alert ${c==='bad'?'bad':''}">${h}</div>`).join('');
   DATES=dates;IDS=ids;SORT.d={col:'num',dir:1};SORT.i={col:'num',dir:1};SHOW.d=LIM_INIT;SHOW.i=LIM_INIT;drawDates();drawIds();
   $('#texto').innerHTML=hl(text,[...ds.map(x=>({...x,c:'d'})),...is.map(x=>({...x,c:'i'}))]);
@@ -107,7 +108,7 @@ async function handleFiles(files){
   if(pdfs.length>MAX_DOCS)msgs.push(`Limite de ${MAX_DOCS} documentos por vez: ${pdfs.length-MAX_DOCS} arquivo(s) não foram lidos.`);
   SKIPMSG=msgs.join(' ');
   DOCS=list.map(f=>({name:f.name,state:'wait',frac:0}));
-  ['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);$('#nD').textContent='–';$('#nI').textContent='–';homologUi(DOCS[0]);
+  ['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);syncKeepRows();$('#nD').textContent='–';$('#nI').textContent='–';homologUi(DOCS[0]);
   $('#fname').textContent=DOCS[0].name;navUi(0);$('#status').textContent=SKIPMSG;
   const tk=++RUN;lock(true);$('#prog').hidden=false;progUi();
   if(hasTok){
@@ -150,7 +151,7 @@ function showDoc(i,scroll){
   $('#fname').textContent=d.name;navUi(i);
   $('#status').textContent=d.error||(d.state==='done'?SKIPMSG:'Lendo…');
   homologUi(d);
-  if(d.error||d.text===undefined){setState('');['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);$('#nD').textContent='–';$('#nI').textContent='–';return;}
+  if(d.error||d.text===undefined){setState('');['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);syncKeepRows();$('#nD').textContent='–';$('#nI').textContent='–';return;}
   render(d.text,d.name,scroll);
 }
 $('#prev').onclick=()=>showDoc(CUR-1);
