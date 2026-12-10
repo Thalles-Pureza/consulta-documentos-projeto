@@ -139,8 +139,10 @@
     <section class="panel"><h2>Contorno dos cartões Datas e Identificadores</h2><div class="in">
       <div class="legend"><span class="dot" style="background:var(--ok)"></span><div><strong>Verde:</strong> data lida corretamente (Datas) ou identificador encontrado (Identificadores).</div></div>
       <div class="legend"><span class="dot" style="background:var(--bad)"></span><div><strong>Vermelho:</strong> nada foi encontrado naquela categoria, ou foi encontrada somente data entre espaços (ex.: 01 01 2025).</div></div>
+      <div class="legend"><span class="dot" style="background:#9aa0a6"></span><div><strong>Cinza:</strong> arquivo maior que 30 megabytes com token ativo (consulta ignorada), falha técnica/timeout ou ausência de token na consulta de homologação.</div></div>
     </div></section>
     <section class="panel"><h2>Alertas possíveis</h2><div class="in">
+      <div class="alert bad"><strong>Arquivo maior que 30 megabytes.</strong> Quando há token ativo, arquivos acima de 30 MB têm a consulta pulada para evitar falha no envio pela API e os cartões ficam com borda cinza.</div>
       <div class="alert bad"><strong>Nenhum texto extraído.</strong> O PDF pode estar vazio ou ser do tipo imagem (digitalizado). Tente emitir o documento novamente por opções como ‘Extrair para PDF’ ou ‘salvar como’. Se continuar ilegível, entre em contato com o Suporte.</div>
       <div class="alert bad"><strong>Data não legível.</strong> Foi encontrada uma data como 01 01 2025, que não pode ser lida.</div>
       <div class="alert"><strong>Nenhuma data reconhecida.</strong> Nenhum dos formatos aceitos aparece no texto.</div>

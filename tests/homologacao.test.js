@@ -125,6 +125,7 @@ test('Configuração padrão avisoEntrega e HOMOLOG_CONFIG', () => {
   assert.strictEqual(api.avisoEntrega, false);
   assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 700);
   assert.strictEqual(api.HOMOLOG_CONFIG.maxRetries, 3);
+  assert.strictEqual(api.HOMOLOG_CONFIG.maxFileBytes, 30 * 1024 * 1024);
   assert.ok(Array.isArray(api.HOMOLOG_RULES) && api.HOMOLOG_RULES.length >= 10);
 });
 
@@ -396,8 +397,13 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
     text: 'Texto qualquer',
     homolog: { homologado: false, motivoInterno: 'Arquivo nao identificado' }
   });
+  logApi.logAdd({
+    name: 'pesado.pdf',
+    tooLarge: true
+  });
   logApi.drawLog();
   const savedLog = mockStorage.getItem('cd_log') || '';
+  assert.ok(logBox.innerHTML.includes('Arquivo maior que 30 megabytes'));
   assert.ok(savedLog.includes('"hom":"homologado"'));
   assert.ok(savedLog.includes('"hom":"nao_homologado"'));
   assert.strictEqual(savedLog.includes('pathFolder_secreto'), false);

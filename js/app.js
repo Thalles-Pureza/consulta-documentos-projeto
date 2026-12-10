@@ -20,6 +20,7 @@ function homologUi(d){
   const semTokMsg='Devido à falta de token salvo durante a consulta, não foi possível validar essa informação';
   card.className='tile';card.removeAttribute('data-tip');card.removeAttribute('title');
   if(!d){val.textContent=(typeof hasHomologToken==='function'&&hasHomologToken())?'Pronto':'Inativo';sub.textContent='';return;}
+  if(d.tooLarge){card.classList.add('st-gray');val.textContent='Acima de 30 MB';sub.textContent='Consulta ignorada';return;}
   if(d.error){card.classList.add('st-gray');val.textContent='Erro ao abrir';sub.textContent='Não foi possível abrir o PDF';return;}
   if(d.state!=='done'){val.textContent='Consultando…';sub.textContent='';return;}
   if(!d.homolog){
@@ -112,8 +113,15 @@ async function handleFiles(files){
   $('#fname').textContent=DOCS[0].name;navUi(0);$('#status').textContent=SKIPMSG;
   const tk=++RUN;lock(true);$('#prog').hidden=false;progUi();
   if(hasTok){
+    const maxBytes=typeof HOMOLOG_CONFIG!=='undefined'&&HOMOLOG_CONFIG.maxFileBytes?HOMOLOG_CONFIG.maxFileBytes:30*1024*1024;
     for(let i=0;i<list.length;i++){
-      const start=Date.now(),d=DOCS[i];d.state='read';progUi();
+      const start=Date.now(),d=DOCS[i];
+      if(list[i].size>maxBytes){
+        d.tooLarge=true;d.state='done';logAdd(d);progUi();
+        if(i===0)showDoc(0,list.length===1);
+        continue;
+      }
+      d.state='read';progUi();
       try{d.text=await extract(list[i],f=>{d.frac=f;progUi();});}
       catch(e){d.error='Não foi possível abrir o PDF: '+(e.message||'arquivo inválido ou protegido.');}
       if(!d.error){
@@ -151,6 +159,14 @@ function showDoc(i,scroll){
   $('#fname').textContent=d.name;navUi(i);
   $('#status').textContent=d.error||(d.state==='done'?SKIPMSG:'Lendo…');
   homologUi(d);
+  if(d.tooLarge){
+    setState('');$('#tD').className='tile st-gray';$('#tI').className='tile st-gray';
+    $('#nD').textContent='–';$('#nI').textContent='–';
+    ['pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);syncKeepRows();
+    $('#pAlertas').hidden=false;setMin($('#pAlertas'),false);
+    $('#alertas').innerHTML='<div class="alert bad">Arquivo maior que 30 megabytes</div>';
+    return;
+  }
   if(d.error||d.text===undefined){setState('');['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);syncKeepRows();$('#nD').textContent='–';$('#nI').textContent='–';return;}
   render(d.text,d.name,scroll);
 }
