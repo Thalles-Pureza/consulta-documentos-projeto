@@ -1,7 +1,7 @@
 /* ---------- Homologação Acessórias: configuração, regras editáveis e classificador ---------- */
 
 // Variável de controle do aviso de possível entrega real (true = exibe confirmação; false = não exibe)
-let avisoEntrega = true;
+let avisoEntrega = false;
 
 // Parâmetros operacionais da consulta na API
 const HOMOLOG_CONFIG = {

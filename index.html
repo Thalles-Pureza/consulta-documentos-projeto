@@ -59,16 +59,56 @@
 
   <div class="guide" id="vDatas" hidden>
     <h1>Datas que o sistema reconhece</h1><p>A busca é feita em todo o texto do PDF. Estes são os formatos aceitos.</p>
-    <section class="panel"><div class="in wrapx"><table><thead><tr><th>Tipo</th><th>Exemplos</th><th>Resultado</th></tr></thead><tbody>
-      <tr><td>Data completa</td><td><code>01/01/2025</code> <code>01.01.2025</code> <code>01-01-2025</code></td><td>Data completa</td></tr>
-      <tr><td>Ano com dois dígitos</td><td><code>01/01/25</code> (somente com barra)</td><td>Interpretado como 2025</td></tr>
-      <tr><td>Mês e ano numérico</td><td><code>202501</code> <code>2025/01</code> <code>01/2025</code> <code>01-2025</code> <code>012025</code></td><td>Competência 01/2025</td></tr>
-      <tr><td>Por extenso</td><td><code>01 de Janeiro de 2025</code></td><td>Data completa</td></tr>
-      <tr><td>Mês por nome</td><td><code>Jan/2025</code> <code>Janeiro/2025</code></td><td>Competência 01/2025</td></tr>
-      <tr><td>Exercício</td><td><code>Exercício 2025</code></td><td>Exercício 2025</td></tr>
-    </tbody></table></div></section>
-    <div class="alert bad"><strong>Data com espaços não é lida.</strong> Um texto como <code>01 01 2025</code> é identificado, mas não pode ser lido. Ajuste-o ou inclua outra data em um dos formatos acima.</div>
-    <p class="ctx">Datas que não existem (como 31/02/2025) e anos fora do intervalo de 1900 a 2100 são ignorados.</p>
+
+    <section class="panel">
+      <h2>Datas texto</h2>
+      <div class="in wrapx">
+        <table>
+          <thead><tr><th>Exemplos aceitos</th></tr></thead>
+          <tbody>
+            <tr><td><code>01/01/2025</code></td></tr>
+            <tr><td><code>01.01.2025</code></td></tr>
+            <tr><td><code>01/01/25</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>1. Data Direta</h2>
+      <div class="in wrapx">
+        <p class="ctx" style="margin-top:0">Geralmente utilizada para identificar vencimentos, ela contém dia, mês e ano. O robô sempre busca essa data em uma posição exata previamente configurada no documento.</p>
+        <table>
+          <thead><tr><th>Exemplos</th><th>Observação</th></tr></thead>
+          <tbody>
+            <tr><td><code>01-01-2025</code></td><td>A máscara com traço transforma em data em texto</td></tr>
+            <tr><td><code>202501</code> <code>2025/01</code> <code>01/2025</code> <code>01-2025</code> <code>012025</code></td><td>Mês e ano numérico</td></tr>
+            <tr><td><code>01 de Janeiro de 2025</code> <code>Janeiro de 2025</code></td><td>Por extenso</td></tr>
+            <tr><td><code>Jan/2025</code> <code>Janeiro/2025</code></td><td>Mês por nome</td></tr>
+            <tr><td><code>Exercício 2025</code></td><td>Nesse caso, o sistema vai considerar o último mês, <code>12/2025</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Datas não legíveis</h2>
+      <div class="in">
+        <div class="alert bad"><code>01/25</code> — Para o formato texto, é obrigatório ter o ano completo.</div>
+        <div class="alert bad"><code>01 01 2025</code> — Com espaços entre os números.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>⚠️ Atenção: Limite de 2 anos na "Data Texto"</h2>
+      <div class="in">
+        <div class="alert"><strong>⚠️ Atenção:</strong> A leitura de "Data Texto" possui uma trava e só reconhece períodos dentro de uma janela de até 2 anos.</div>
+        <p><strong>🔍 Por que existe esse limite de 2 anos na "Data Texto"?</strong></p>
+        <p>Como a "Data Texto" permite que o robô faça uma varredura livre pelo documento inteiro (inclusive ignorando barras ou traços), esse limite de 2 anos funciona como uma trava de segurança contra falsos positivos.</p>
+        <p>Sem esse limite, qualquer sequência numérica aleatória no documento poderia ser interpretada como uma data válida. Quando isso acontece, o e-Contínuo se confunde, podendo registrar a baixa em um período incorreto ou travar, retornando a mensagem de erro: <code>"Inexistente [Comp. xx/xxxx]"</code>.</p>
+        <p class="ctx" style="margin-bottom:0"><strong>Exemplo prático:</strong> Imagine que você envie um documento com a competência correta de <code>07/2026</code>. Se nesse mesmo documento houver impresso um código de controle numérico como <code>075225</code> ou <code>522507</code>, o robô (sem a trava de segurança) interpretaria esse número como julho do ano de 5225! Com a regra de 2 anos, o sistema descarta esse "ano absurdo" automaticamente e consegue focar na data correta do documento.</p>
+      </div>
+    </section>
   </div>
 
   <div class="guide" id="vIds" hidden>

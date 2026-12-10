@@ -471,7 +471,7 @@ Menu: `[data-view]` = `vMain`, `vDatas`, `vIds`, `vAlertas`, `vLog`. Telas: `#vM
 
 - **Token:** informado em `#homologToken` (`type="password"`), salvo em `localStorage` (`cd_homolog_token`), nunca exposto em logs/URL. Quando inválido (`401`/`403`), reporta diretamente em `#tokenStatus` e em `#tH` na próxima consulta.
 - **Lote com vs. sem token:** sem token ativo, mantém `PARALLEL = 4` e `#tH` fica `Inativo`. Com token ativo, processa **1 documento por vez** com intervalo de **`1700 ms`** (`HOMOLOG_CONFIG.intervalMs`) entre inícios, até **`3` tentativas** em caso de timeout (`HOMOLOG_CONFIG.maxRetries`, `30000 ms`).
-- **Aviso de entrega real:** controlado por `avisoEntrega = true` em `js/homologacao-rules.js` (altere para `false` para desativar).
+- **Aviso de entrega real:** controlado por `avisoEntrega = false` em `js/homologacao-rules.js` (altere para `true` para reativar o alerta antes do envio).
 - **Sanitização e rotatividade de identificadores:** controlada por `usarPdfSanitizado = true` em `js/homologacao-api.js`; quando o PDF tem texto extraído, substitui **CNPJ, CPF, CAEPF, CEI e Inscrição Estadual numérica** (mantendo `ISENTO`) por identificadores fictícios/válidos gerados em memória (`gerarCnpjAlfaTeste()` com pelo menos 3 letras, `gerarCpfTeste()` com dígitos válidos, `gerarCaepfTeste()`, `gerarCeiTeste()` e `gerarIeTeste()`). O conjunto rotaciona automaticamente a cada **10 documentos** (`ROTACAO_MAX_DOCS = 10`) e a cada fechamento/recarregamento da página (`HOMOLOG_SESSION_IDS` em memória).
 - **Regras editáveis:** `HOMOLOG_RULES` em `js/homologacao-rules.js` (Classes A, B, C1–C6, D).
 - **Testes:** `node tests/homologacao.test.js` (28 testes automatizados em Node com simulador da API).

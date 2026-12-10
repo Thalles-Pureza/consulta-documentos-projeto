@@ -122,7 +122,7 @@ function test(name, fn) {
 
 // 1. Configuração inicial
 test('Configuração padrão avisoEntrega e HOMOLOG_CONFIG', () => {
-  assert.strictEqual(api.avisoEntrega, true);
+  assert.strictEqual(api.avisoEntrega, false);
   assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 1700);
   assert.strictEqual(api.HOMOLOG_CONFIG.maxRetries, 3);
   assert.ok(Array.isArray(api.HOMOLOG_RULES) && api.HOMOLOG_RULES.length >= 10);
@@ -408,6 +408,7 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   assert.ok(logBox.innerHTML.includes('<span class="lg bad">Não homologado</span>'));
   assert.ok(logBox.innerHTML.includes('Sem token'));
   assert.ok(logBox.innerHTML.includes('Devido à falta de token salvo durante a consulta, não foi possível validar essa informação'));
+  assert.strictEqual(logBox.innerHTML.includes('title="Devido'), false);
   passed++;
 
   console.log(`Todos os ${passed} testes das Fases 1, 2 e 3 passaram com sucesso!`);
