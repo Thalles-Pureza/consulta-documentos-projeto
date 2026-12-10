@@ -84,6 +84,10 @@ mark.d .bal,.bn.d{background:var(--gold2)}mark.i .bal,.bn.i{background:#2f7fc1}
 .min{flex:none;width:32px;height:32px;display:grid;place-items:center;padding:0;background:var(--soft);border:1px solid var(--bd);border-radius:9px;color:var(--blue);cursor:pointer}
 .min:hover{border-color:var(--blue)}.min:focus-visible{outline:2px solid var(--btn);outline-offset:2px}
 .min .ic{width:18px;height:18px;transition:transform .2s}
+.h2-act{display:flex;align-items:center;gap:12px;flex:none}
+.chk-open{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mut);cursor:pointer;user-select:none}
+.chk-open input{width:15px;height:15px;accent-color:var(--btn);cursor:pointer;margin:0}
+.chk-open:hover{color:var(--tx)}
 .panel.collapsed .min .ic{transform:rotate(180deg)}.panel.collapsed .in{display:none}.panel.collapsed h2{border-bottom:0}
 mark.sel{font-weight:800;background:color-mix(in srgb,var(--ok) 38%,transparent);box-shadow:0 0 0 2px var(--ok)}
 mark.sel .bal{background:var(--ok)}

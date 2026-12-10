@@ -5,7 +5,7 @@ let avisoEntrega = false;
 
 // Parâmetros operacionais da consulta na API
 const HOMOLOG_CONFIG = {
-  intervalMs: 1700,  // intervalo entre o início de cada envio em lote quando há token ativo
+  intervalMs: 700,   // intervalo entre o início de cada envio em lote quando há token ativo
   timeoutMs: 30000,  // tempo máximo de espera por tentativa (ms)
   maxRetries: 3      // tentativas em caso de timeout antes de marcar Indeterminado
 };

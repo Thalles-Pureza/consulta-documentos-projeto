@@ -16,8 +16,6 @@
   <button class="item" data-view="vIds" aria-label="Identificadores"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM9 11.2a1.8 1.8 0 1 0 .01 0M6.5 16c.5-1.6 1.7-2.4 2.5-2.4s2 .8 2.5 2.4M14 10h4M14 14h4"/></svg><span class="label">Identificadores</span></button>
   <button class="item" data-view="vAlertas" aria-label="Alertas"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4 3 20h18zM12 10v4M12 17v.01"/></svg><span class="label">Alertas</span></button>
   <button class="item" data-view="vLog" aria-label="Log"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="label">Log</span></button>
-  <a class="item g sp" href="https://www.gov.br/receitafederal" target="_blank" rel="noopener" aria-label="Receita Federal"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 14v6H4V6h6"/></svg><span class="label">Receita F.</span></a>
-  <a class="item g" href="https://www.sintegra.gov.br/" target="_blank" rel="noopener" aria-label="Sintegra (IE)"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 14v6H4V6h6"/></svg><span class="label">Sintegra</span></a>
 </aside>
 <main>
   <div class="top">Consulta de documentos <span class="pill">Somente PDF</span></div>
@@ -52,9 +50,9 @@
       <div class="prog-bar"><span id="progFill"></span></div>
     </div>
     <section class="panel" id="pAlertas" hidden tabindex="-1" aria-labelledby="hAlertas"><h2><span id="hAlertas">Alertas</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in" id="alertas"></div></section>
-    <section class="panel" id="pDatas" hidden tabindex="-1" aria-labelledby="hDatas"><h2><span id="hDatas">Datas identificadas</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in wrapx" id="datas"></div></section>
-    <section class="panel" id="pIds" hidden tabindex="-1" aria-labelledby="hIds"><h2><span id="hIds">Identificadores e consulta na Receita Federal</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in wrapx" id="ids"></div></section>
-    <section class="panel" id="pTexto" hidden tabindex="-1" aria-labelledby="hTexto"><h2><span id="hTexto">Texto extraído</span><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></h2><div class="in"><p class="ctx">Datas em bronze e identificadores em azul. Cada ocorrência tem o seu próprio número, na ordem do texto e separado por categoria. A coluna da esquerda numera as linhas (1, 5, 10, 15…).</p><p class="ctx" id="goMsg" role="status"></p><details open><summary id="tinfo">Ver texto</summary><div class="txt" id="texto"></div></details></div></section>
+    <section class="panel" id="pDatas" hidden tabindex="-1" aria-labelledby="hDatas"><h2><span id="hDatas">Datas identificadas</span><span class="h2-act"><label class="chk-open"><input type="checkbox" data-keep="pDatas" checked><span>Trazer caixa aberta na consulta?</span></label><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></span></h2><div class="in wrapx" id="datas"></div></section>
+    <section class="panel" id="pIds" hidden tabindex="-1" aria-labelledby="hIds"><h2><span id="hIds">Identificadores e consulta na Receita Federal</span><span class="h2-act"><label class="chk-open"><input type="checkbox" data-keep="pIds" checked><span>Trazer caixa aberta na consulta?</span></label><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></span></h2><div class="in wrapx" id="ids"></div></section>
+    <section class="panel" id="pTexto" hidden tabindex="-1" aria-labelledby="hTexto"><h2><span id="hTexto">Texto extraído</span><span class="h2-act"><label class="chk-open"><input type="checkbox" data-keep="pTexto" checked><span>Trazer caixa aberta na consulta?</span></label><button class="min" type="button" aria-expanded="true" aria-label="Minimizar" title="Minimizar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></span></h2><div class="in"><p class="ctx">Datas em bronze e identificadores em azul. Cada ocorrência tem o seu próprio número, na ordem do texto e separado por categoria. A coluna da esquerda numera as linhas (1, 5, 10, 15…).</p><p class="ctx" id="goMsg" role="status"></p><details open><summary id="tinfo">Ver texto</summary><div class="txt" id="texto"></div></details></div></section>
   </div>
 
   <div class="guide" id="vDatas" hidden>
@@ -118,9 +116,8 @@
       <tr><td>CNPJ</td><td><code>11.222.333/0001-81</code> <code>11222333000181</code></td><td>14 dígitos, com dígitos verificadores conferidos. O CNPJ alfanumérico é aceito com máscara.</td></tr>
       <tr><td>CAEPF</td><td><code>123.456.789/001-01</code></td><td>Pela máscara, ou pelo rótulo “CAEPF” antes do número</td></tr>
       <tr><td>CEI</td><td><code>12.345.67890/12</code></td><td>Pela máscara, ou pelo rótulo “CEI” antes do número</td></tr>
-      <tr><td>Inscrição Estadual</td><td><code>Inscrição Estadual: 123.456.789.110</code> <code>IE: ISENTO</code></td><td>Pelo rótulo “Inscrição Estadual” ou “IE:”. O formato varia por estado.</td></tr>
+      <tr><td>Inscrição Estadual</td><td><code>Inscrição Estadual: 123.456.789.110</code></td><td>Pelo rótulo “Inscrição Estadual” ou “IE:” seguido de número válido. O formato varia por estado.</td></tr>
     </tbody></table></div></section>
-    <p class="ctx">Cada identificador tem um botão que abre o site oficial. A consulta de CPF exige data de nascimento e captcha, e CEI e CAEPF não têm consulta pública automatizável.</p>
   </div>
 
   <div class="guide" id="vLog" hidden>

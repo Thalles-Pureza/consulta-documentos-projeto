@@ -230,7 +230,7 @@ Validação (`vd`): mês 1 a 12, dia válido para o mês, ano entre 1900 e 2100 
 1. **CAEPF com máscara** `000.000.000/000-00`.
 2. **CEI com máscara** `00.000.00000/00`.
 3. **CEI ou CAEPF rotulado** (`CEI: …`, `CAEPF: …`): 12 dígitos = CEI, 14 = CAEPF; destaca só o número.
-4. **Inscrição Estadual rotulada**: `Inscrição Estadual: …` (aceita `ISENTO`) e `IE: …` (exige `:` ou `-`).
+4. **Inscrição Estadual rotulada**: `Inscrição Estadual: …` e `IE: …` (exige `:` ou `-`) seguidos de número válido (`ISENTO` e títulos sem número não são reconhecidos como identificador).
 5. **CNPJ alfanumérico com máscara** (novo padrão da Receita), exige pelo menos uma letra.
 6. **CNPJ numérico**, com ou sem máscara (14 dígitos).
 7. **CPF**, com ou sem máscara (11 dígitos).
@@ -269,7 +269,7 @@ Ao clicar, o número (somente dígitos) é copiado para a área de transferênci
 
 ### Barra lateral (`aside`)
 - Faixa fixa de **64 px só com ícones**. O título aparece **apenas enquanto o mouse está sobre o botão** (ou com foco de teclado): `.item:hover .label` / `:focus-visible`. Ao tirar o mouse, recolhe, mesmo que a aba continue aberta. Em dispositivos sem mouse (`@media (hover:none)`), o toque expande (`.open`) e o toque em outro botão recolhe o anterior.
-- Itens: **Consulta** (`vMain`), **Datas** (`vDatas`), **Identificadores** (`vIds`), **Alertas** (`vAlertas`), **Log** (`vLog`) e dois botões dourados externos, **Receita F.** e **Sintegra** (abrem em nova aba; em telas sem mouse o primeiro toque só expande).
+- Itens: **Consulta** (`vMain`), **Datas** (`vDatas`), **Identificadores** (`vIds`), **Alertas** (`vAlertas`), **Log** (`vLog`). (Os links externos de Receita Federal e Sintegra da barra lateral foram removidos a pedido.)
 - Os botões de Datas, Identificadores e Alertas **não rolam para os resultados**: abrem telas explicativas (formatos de data aceitos, identificadores lidos, tipos de alerta e legenda das cores). O botão Log abre o log.
 - Cada botão tem `aria-label` (o rótulo visível fica oculto por `display:none`).
 - A navegação entre telas é a função `show(v)`; o conteúdo vive em `#vMain`, `#vDatas`, `#vIds`, `#vAlertas`, `#vLog`.
@@ -292,7 +292,7 @@ A página **não rola sozinha** após a leitura (pedido do usuário).
 - Nova seleção **substitui** a anterior. `BUSY` impede nova seleção durante a leitura.
 
 ### Painéis e tabelas
-- Datas, Identificadores e Texto extraído têm **botão de minimizar** (seta no canto direito); **a faixa inteira do título é clicável** (`h2:has(.min)`). Ao exibir um documento, os painéis voltam expandidos.
+- Datas, Identificadores e Texto extraído têm **botão de minimizar** (seta no canto direito) e a checkbox **"Trazer caixa aberta na consulta?"** (`input[data-keep]`, persistida em `localStorage` `cd_keep_open`), que define se o painel abre expandido ou comprimido após a consulta; **a faixa inteira do título é clicável** (`h2:has(.min)`), exceto o clique na checkbox.
 - **Tabela de datas:** Nº, Data, Formato, Linha, Trecho. **Tabela de identificadores:** Nº, Tipo, **Identificador** (antes "Número"), Linha, Validação, Consulta.
 - **Nome da coluna = botão** que ordena (crescente no primeiro clique, inverte no segundo; seta ▲/▼ e `aria-sort`). A ordenação reinicia em "Nº crescente" a cada documento exibido. Ordenação em `sorted(k)`; textos usam `localeCompare('pt-BR',{numeric:true})`, números usam subtração.
 - **Nº = botão** (`.bn.go`, `data-m="d-N"|"i-N"`): abre o painel de texto se estiver minimizado, rola o campo até a marca (`#m-d-N`/`#m-i-N`), centraliza e **destaca em negrito com fundo e contorno verdes** (`mark.sel`). Se a marca não existir (texto acima de 60 mil caracteres ou sobreposição), mostra aviso em `#goMsg`.
@@ -470,7 +470,7 @@ Menu: `[data-view]` = `vMain`, `vDatas`, `vIds`, `vAlertas`, `vLog`. Telas: `#vM
 ## 20. Consulta de Homologação (Acessórias `/econtinuo`)
 
 - **Token:** informado em `#homologToken` (`type="password"`), salvo em `localStorage` (`cd_homolog_token`), nunca exposto em logs/URL. Quando inválido (`401`/`403`), reporta diretamente em `#tokenStatus` e em `#tH` na próxima consulta.
-- **Lote com vs. sem token:** sem token ativo, mantém `PARALLEL = 4` e `#tH` fica `Inativo`. Com token ativo, processa **1 documento por vez** com intervalo de **`1700 ms`** (`HOMOLOG_CONFIG.intervalMs`) entre inícios, até **`3` tentativas** em caso de timeout (`HOMOLOG_CONFIG.maxRetries`, `30000 ms`).
+- **Lote com vs. sem token:** sem token ativo, mantém `PARALLEL = 4` e `#tH` fica `Inativo`. Com token ativo, processa **1 documento por vez** com intervalo de **`700 ms`** (`HOMOLOG_CONFIG.intervalMs`) entre inícios, até **`3` tentativas** em caso de timeout (`HOMOLOG_CONFIG.maxRetries`, `30000 ms`).
 - **Aviso de entrega real:** controlado por `avisoEntrega = false` em `js/homologacao-rules.js` (altere para `true` para reativar o alerta antes do envio).
 - **Sanitização e rotatividade de identificadores:** controlada por `usarPdfSanitizado = true` em `js/homologacao-api.js`; quando o PDF tem texto extraído, substitui **CNPJ, CPF, CAEPF, CEI e Inscrição Estadual numérica** (mantendo `ISENTO`) por identificadores fictícios/válidos gerados em memória (`gerarCnpjAlfaTeste()` com pelo menos 3 letras, `gerarCpfTeste()` com dígitos válidos, `gerarCaepfTeste()`, `gerarCeiTeste()` e `gerarIeTeste()`). O conjunto rotaciona automaticamente a cada **10 documentos** (`ROTACAO_MAX_DOCS = 10`) e a cada fechamento/recarregamento da página (`HOMOLOG_SESSION_IDS` em memória).
 - **Regras editáveis:** `HOMOLOG_RULES` em `js/homologacao-rules.js` (Classes A, B, C1–C6, D).

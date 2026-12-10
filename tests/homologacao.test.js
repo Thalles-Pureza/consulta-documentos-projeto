@@ -123,7 +123,7 @@ function test(name, fn) {
 // 1. Configuração inicial
 test('Configuração padrão avisoEntrega e HOMOLOG_CONFIG', () => {
   assert.strictEqual(api.avisoEntrega, false);
-  assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 1700);
+  assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 700);
   assert.strictEqual(api.HOMOLOG_CONFIG.maxRetries, 3);
   assert.ok(Array.isArray(api.HOMOLOG_RULES) && api.HOMOLOG_RULES.length >= 10);
 });
@@ -301,6 +301,8 @@ test('Fase 3 - Geradores de CPF/CAEPF/CEI/IE, substituição completa e rotativi
   assert.ok(limpo.includes(ids.CEI));
   assert.ok(limpo.includes(ids['Inscrição Estadual']));
   assert.ok(limpo.includes('ISENTO'));
+  const somenteIsento = api.scanIds('IE: ISENTO e Inscrição Estadual: ISENTO');
+  assert.strictEqual(somenteIsento.ids.length, 0);
 
   // Rotatividade: mesmos IDs nos 10 primeiros docs, novos IDs no 11º e após reset de sessão
   api.resetIdsTesteSessao();
@@ -357,14 +359,14 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
     {
       token: 'tok',
       fetchImpl: okFetch,
-      intervalMs: 1700,
+      intervalMs: 700,
       delayFn: async ms => { delays.push(ms); }
     }
   );
   assert.strictEqual(lote.length, 2);
   assert.strictEqual(lote[0].homologado, true);
   assert.strictEqual(delays.length, 1);
-  assert.ok(delays[0] > 1500 && delays[0] <= 1700);
+  assert.ok(delays[0] > 500 && delays[0] <= 700);
   passed++;
 
   // 11. Fase 3: Log sem Alertas, cores ok/bad/cinza e legenda de falta de token
