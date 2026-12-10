@@ -63,7 +63,7 @@ function render(text,name,scroll){
     if(!ids.length)al.push(['warn','Nenhum identificador (CPF, CNPJ, CAEPF, CEI ou Inscrição Estadual) foi encontrado.']);
   }
   setState(dates.length&&ids.length?'st-ok':(dates.length||ids.length)?'st-warn':'st-bad');
-  $('#tD').className='tile '+(dates.length?'st-ok':unread.length?'st-warn':'st-bad');
+  $('#tD').className='tile '+(dates.length?'st-ok':'st-bad');
   $('#tI').className='tile '+(ids.length?'st-ok':'st-bad');
   $('#nD').textContent=dates.length;$('#nI').textContent=ids.length;
   $('#pAlertas').hidden=!al.length;

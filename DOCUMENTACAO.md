@@ -259,7 +259,7 @@ Ao clicar, o número (somente dígitos) é copiado para a área de transferênci
 
 ### 10.5 Cores de estado
 - **Contorno do cartão de anexo (`#drop`)** (classes `st-ok|st-warn|st-bad`): verde = há datas **e** identificadores; amarelo = há só um dos dois; vermelho = nenhum.
-- **Cartão "Datas encontradas" (`#tD`)**: verde se há data válida; amarelo se **não** há data válida mas há data ilegível; vermelho se nenhuma. **Cartão "Identificadores" (`#tI`)**: verde se há; vermelho se não há (não existe amarelo).
+- **Cartão "Datas encontradas" (`#tD`)**: verde se há data válida; vermelho se não há data válida (inclusive quando só há data ilegível entre espaços). **Cartão "Identificadores" (`#tI`)**: verde se há; vermelho se não há (não existe amarelo).
 - Texto vazio: ambos vermelhos. Sem leitura: sem cor (`setState('')`).
 - Não existe mais o texto "Leitura concluída" (removido a pedido).
 
