@@ -326,7 +326,7 @@ A página **não rola sozinha** após a leitura (pedido do usuário).
 - **Data ilegível:** "Data **01 01 2025** identificada, mas não pode ser lida. Ajuste-a ou adicione outra data nos formatos aceitos (ex.: 01/01/2025, 01.01.2025, Jan/2025)." + trecho.
 - **Sem datas:** "Nenhuma data em formato reconhecido foi encontrada no documento."
 - **Sem identificadores:** "Nenhum identificador (CPF, CNPJ, CAEPF, CEI ou Inscrição Estadual) foi encontrado."
-- Introdução: "Anexe um arquivo e o sistema encontra datas e identificadores".
+- Introdução: "Anexe um arquivo para validá-lo para envio no eContínuo".
 - Botões dourados: **"Receita F."** e **"Sintegra"**.
 - Os textos "Olá, consulta de documentos" e "Tudo é lido no seu navegador" foram **removidos a pedido** e não devem voltar.
 
