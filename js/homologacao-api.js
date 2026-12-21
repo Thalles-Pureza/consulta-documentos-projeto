@@ -1,13 +1,14 @@
 /* ---------- Homologação Acessórias: token, sanitização de PDF, envio e consulta em lote ---------- */
 
-const HOMOLOG_TOKEN_KEY = 'cd_homolog_token';
 const HOMOLOG_ENDPOINT = '/api/econtinuo';
+const SESSION_ENDPOINT = '/api/session';
 const CNPJ_TESTE_PADRAO = 'ML.R1G.YEG/0001-50';
 const ROTACAO_MAX_DOCS = 10;
 
 // Quando true e o PDF tiver texto extraído, gera um PDF em memória substituindo todos os identificadores por dados de teste
 let usarPdfSanitizado = true;
 let HOMOLOG_TOKEN_INVALID = false;
+let HOMOLOG_SESSION_ACTIVE = false;
 
 // Estado em memória da sessão: reinicia automaticamente ao fechar ou recarregar a página,
 // e rotaciona a cada ROTACAO_MAX_DOCS (10) documentos consultados.
@@ -15,32 +16,54 @@ let HOMOLOG_SESSION_IDS = null;
 let HOMOLOG_SESSION_COUNT = 0;
 
 function getHomologToken() {
+  return '';
+}
+
+async function initHomologSession(fetchImpl) {
+  const fn = fetchImpl || fetch;
   try {
-    return (localStorage.getItem(HOMOLOG_TOKEN_KEY) || '').trim();
+    const resp = await fn(SESSION_ENDPOINT, { method: 'GET', credentials: 'same-origin', cache: 'no-store' });
+    if (resp.ok) {
+      const data = await resp.json();
+      HOMOLOG_SESSION_ACTIVE = Boolean(data && data.active);
+    } else {
+      HOMOLOG_SESSION_ACTIVE = false;
+    }
   } catch (e) {
+    HOMOLOG_SESSION_ACTIVE = false;
+  }
+  return HOMOLOG_SESSION_ACTIVE;
+}
+
+async function setHomologToken(token, fetchImpl) {
+  const clean = String(token || '').trim();
+  const fn = fetchImpl || fetch;
+  HOMOLOG_TOKEN_INVALID = false;
+  if (!clean) {
+    await clearHomologToken(fn);
     return '';
   }
+  const resp = await fn(SESSION_ENDPOINT, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: clean })
+  });
+  HOMOLOG_SESSION_ACTIVE = resp.ok;
+  return resp.ok ? clean : '';
 }
 
-function setHomologToken(token) {
-  const clean = String(token || '').trim();
+async function clearHomologToken(fetchImpl) {
+  const fn = fetchImpl || fetch;
   HOMOLOG_TOKEN_INVALID = false;
+  HOMOLOG_SESSION_ACTIVE = false;
   try {
-    if (clean) localStorage.setItem(HOMOLOG_TOKEN_KEY, clean);
-    else localStorage.removeItem(HOMOLOG_TOKEN_KEY);
-  } catch (e) {}
-  return clean;
-}
-
-function clearHomologToken() {
-  HOMOLOG_TOKEN_INVALID = false;
-  try {
-    localStorage.removeItem(HOMOLOG_TOKEN_KEY);
+    await fn(SESSION_ENDPOINT, { method: 'DELETE', credentials: 'same-origin' });
   } catch (e) {}
 }
 
 function hasHomologToken() {
-  return getHomologToken().length > 0;
+  return HOMOLOG_SESSION_ACTIVE;
 }
 
 // Gera um CNPJ alfanumérico matematicamente válido (IN RFB nº 2.229/2024) localmente,
@@ -283,12 +306,14 @@ async function enviarUmaTentativa(blob, fileName, token, fetchImpl, timeoutMs) {
   try {
     const fd = new FormData();
     fd.append('arquivo', blob, fileName || 'documento.pdf');
-    const resp = await fn(HOMOLOG_ENDPOINT, {
+    const reqInit = {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + token },
+      credentials: 'same-origin',
       body: fd,
       signal: ctrl.signal
-    });
+    };
+    if (token) reqInit.headers = { Authorization: 'Bearer ' + token };
+    const resp = await fn(HOMOLOG_ENDPOINT, reqInit);
     const rawText = await resp.text();
     return { status: resp.status, rawText, errorType: null };
   } catch (err) {
@@ -303,12 +328,12 @@ async function enviarUmaTentativa(blob, fileName, token, fetchImpl, timeoutMs) {
 
 async function consultarHomologacaoItem(file, localCtx, opts) {
   const options = opts || {};
-  const token = options.token !== undefined ? options.token : getHomologToken();
+  const token = options.token !== undefined ? options.token : '';
   const fetchImpl = options.fetchImpl || fetch;
   const timeoutMs = options.timeoutMs || HOMOLOG_CONFIG.timeoutMs;
   const maxRetries = options.maxRetries || HOMOLOG_CONFIG.maxRetries;
 
-  if (!token) {
+  if (!token && !HOMOLOG_SESSION_ACTIVE) {
     return classifyHomolog({ status: 401, rawText: '' }, localCtx);
   }
 
@@ -323,6 +348,7 @@ async function consultarHomologacaoItem(file, localCtx, opts) {
   const result = classifyHomolog(apiRes, localCtx);
   if (result.tokenInvalido) {
     HOMOLOG_TOKEN_INVALID = true;
+    HOMOLOG_SESSION_ACTIVE = false;
   }
   result.sanitizado = prep.sanitizado;
   return result;

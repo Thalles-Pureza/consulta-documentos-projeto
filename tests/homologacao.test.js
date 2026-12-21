@@ -14,7 +14,7 @@ const mockStorage = {
 const code = ['js/utils.js', 'js/identifiers.js', 'js/homologacao-rules.js', 'js/homologacao-api.js']
   .map(f => fs.readFileSync(path.join(root, f), 'utf8'))
   .join('\n') +
-  '\nreturn { esc, cpfOk, cnpjOk, fCNPJ, scanIds, avisoEntrega, HOMOLOG_CONFIG, HOMOLOG_RULES, normHomologText, classifyHomolog, CNPJ_TESTE_PADRAO, getHomologToken, setHomologToken, clearHomologToken, hasHomologToken, gerarCnpjAlfaTeste, gerarCpfTeste, gerarCaepfTeste, gerarCeiTeste, gerarIeTeste, criarConjuntoIdsTeste, resetIdsTesteSessao, obterIdsTesteParaDocumento, substituirIdentificadoresNoTexto, substituirCnpjNoTexto, criarPdfBytes, prepararArquivoParaHomolog, consultarHomologacaoItem, consultarLoteHomolog };';
+  '\nreturn { esc, cpfOk, cnpjOk, fCNPJ, scanIds, avisoEntrega, HOMOLOG_CONFIG, HOMOLOG_RULES, normHomologText, classifyHomolog, CNPJ_TESTE_PADRAO, getHomologToken, initHomologSession, setHomologToken, clearHomologToken, hasHomologToken, gerarCnpjAlfaTeste, gerarCpfTeste, gerarCaepfTeste, gerarCeiTeste, gerarIeTeste, criarConjuntoIdsTeste, resetIdsTesteSessao, obterIdsTesteParaDocumento, substituirIdentificadoresNoTexto, substituirCnpjNoTexto, criarPdfBytes, prepararArquivoParaHomolog, consultarHomologacaoItem, consultarLoteHomolog };';
 
 const api = new Function('document', 'localStorage', code)({
   createElement: () => ({}),
@@ -249,15 +249,11 @@ test('Segurança - esc() neutraliza HTML/JS malicioso', () => {
   assert.ok(safe.includes('&lt;script&gt;'));
 });
 
-// 7. Fase 2: Token em localStorage
-test('Fase 2 - Token em localStorage (salvar, ler, apagar)', () => {
-  assert.strictEqual(api.hasHomologToken(), false);
-  api.setHomologToken('  meu_token_123  ');
-  assert.strictEqual(api.hasHomologToken(), true);
-  assert.strictEqual(api.getHomologToken(), 'meu_token_123');
-  api.clearHomologToken();
+// 7. Fase 2: Sessão HttpOnly (não armazena token em localStorage)
+test('Fase 2 - Token não é armazenado em localStorage', () => {
   assert.strictEqual(api.hasHomologToken(), false);
   assert.strictEqual(api.getHomologToken(), '');
+  assert.strictEqual(mockStorage.getItem('cd_homolog_token'), null);
 });
 
 // 8. Fase 2: Gerador offline de CNPJ alfanumérico e substituição no texto
@@ -432,6 +428,66 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   const srvSrc = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
   assert.ok(srvSrc.includes("'.mjs'"));
   assert.ok(srvSrc.includes('Content-Security-Policy'));
+  passed++;
+
+  // 13. Servidor: sessão HttpOnly (/api/session), allowlist e ciclo completo do front-end
+  const { server } = require(path.join(root, 'server.js'));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  try {
+    const port = server.address().port;
+    const base = `http://127.0.0.1:${port}`;
+
+    // Front-end helpers (sem localStorage)
+    let cookieJar = '';
+    const sessionFetch = async (url, init = {}) => {
+      const headers = { ...(init.headers || {}) };
+      if (cookieJar) headers.Cookie = cookieJar;
+      const resp = await fetch(`${base}${url}`, { ...init, headers });
+      const sc = resp.headers.get('set-cookie');
+      if (sc) cookieJar = sc.split(';')[0];
+      return resp;
+    };
+    const saved = await api.setHomologToken('  tok-sessao-123  ', sessionFetch);
+    assert.strictEqual(saved, 'tok-sessao-123');
+    assert.strictEqual(api.hasHomologToken(), true);
+    assert.strictEqual(api.getHomologToken(), '');
+    assert.strictEqual(mockStorage.getItem('cd_homolog_token'), null);
+    assert.strictEqual(await api.initHomologSession(sessionFetch), true);
+    await api.clearHomologToken(sessionFetch);
+    assert.strictEqual(api.hasHomologToken(), false);
+    assert.strictEqual(await api.initHomologSession(sessionFetch), false);
+
+    // Atributos de segurança do cookie
+    const createRes = await fetch(`${base}/api/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'tok-sessao-456' })
+    });
+    assert.strictEqual(createRes.status, 200);
+    const setCookie = createRes.headers.get('set-cookie') || '';
+    assert.ok(setCookie.includes('cd_sid='));
+    assert.ok(setCookie.includes('HttpOnly'));
+    assert.ok(setCookie.includes('SameSite=Lax'));
+    assert.strictEqual(setCookie.includes('tok-sessao-456'), false);
+
+    const cookiePair = setCookie.split(';')[0];
+    const checkRes = await fetch(`${base}/api/session`, { headers: { Cookie: cookiePair } });
+    const checkJson = await checkRes.json();
+    assert.strictEqual(checkJson.active, true);
+
+    const delRes = await fetch(`${base}/api/session`, { method: 'DELETE', headers: { Cookie: cookiePair } });
+    assert.strictEqual(delRes.status, 200);
+    const checkAfter = await (await fetch(`${base}/api/session`, { headers: { Cookie: cookiePair } })).json();
+    assert.strictEqual(checkAfter.active, false);
+
+    // Allowlist de arquivos estáticos
+    const blockedSrv = await fetch(`${base}/server.js`);
+    assert.strictEqual(blockedSrv.status, 403);
+    const blockedPkg = await fetch(`${base}/package.json`);
+    assert.strictEqual(blockedPkg.status, 403);
+  } finally {
+    server.close();
+  }
   passed++;
 
   console.log(`Todos os ${passed} testes das Fases 1, 2 e 3 passaram com sucesso!`);

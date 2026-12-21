@@ -9,8 +9,7 @@ function tokenUi(){
     st.textContent='Token inválido — informe um novo token.';st.className='tok-st bad';return;
   }
   if(typeof hasHomologToken==='function'&&hasHomologToken()){
-    if(!inp.value)inp.value=getHomologToken();
-    st.textContent='Token ativo (salvo neste navegador)';st.className='tok-st ok';
+    st.textContent='Sessão ativa (cookie HttpOnly protegido)';st.className='tok-st ok';
   }else{
     st.textContent='Inativo (leitura local em paralelo)';st.className='tok-st';
   }
@@ -253,6 +252,7 @@ document.addEventListener('click',ev=>{
   const cp=ev.target.closest('[data-copy]');
   if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);}catch(e){}}
 });
-if($('#tokenSave'))$('#tokenSave').onclick=()=>{setHomologToken($('#homologToken').value);tokenUi();if(!DOCS.length)homologUi();};
-if($('#tokenClear'))$('#tokenClear').onclick=()=>{clearHomologToken();$('#homologToken').value='';tokenUi();if(!DOCS.length)homologUi();};
+if($('#tokenSave'))$('#tokenSave').onclick=async()=>{await setHomologToken($('#homologToken').value);$('#homologToken').value='';tokenUi();if(!DOCS.length)homologUi();};
+if($('#tokenClear'))$('#tokenClear').onclick=async()=>{await clearHomologToken();$('#homologToken').value='';tokenUi();if(!DOCS.length)homologUi();};
 initKeepOpen();tokenUi();homologUi();
+if(typeof initHomologSession==='function')initHomologSession().then(()=>{tokenUi();if(!DOCS.length)homologUi();});
