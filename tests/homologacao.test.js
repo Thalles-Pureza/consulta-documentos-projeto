@@ -419,6 +419,21 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   assert.strictEqual(logBox.innerHTML.includes('title="Devido'), false);
   passed++;
 
+  // 12. Segurança: PDF.js local (4.8.69), isEvalSupported: false, CSP sem unsafe-eval e MIME .mjs
+  assert.ok(fs.existsSync(path.join(root, 'vendor', 'pdfjs', 'pdf.mjs')));
+  assert.ok(fs.existsSync(path.join(root, 'vendor', 'pdfjs', 'pdf.worker.mjs')));
+  const pdfExtSrc = fs.readFileSync(path.join(root, 'js', 'pdf-extract.js'), 'utf8');
+  assert.ok(pdfExtSrc.includes('isEvalSupported:false'));
+  assert.strictEqual(pdfExtSrc.includes('cdnjs.cloudflare.com'), false);
+  const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(htmlSrc.includes('Content-Security-Policy'));
+  assert.strictEqual(htmlSrc.includes('unsafe-eval'), false);
+  assert.strictEqual(htmlSrc.includes('cdnjs.cloudflare.com'), false);
+  const srvSrc = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+  assert.ok(srvSrc.includes("'.mjs'"));
+  assert.ok(srvSrc.includes('Content-Security-Policy'));
+  passed++;
+
   console.log(`Todos os ${passed} testes das Fases 1, 2 e 3 passaram com sucesso!`);
 })().catch(err => {
   console.error(err);
