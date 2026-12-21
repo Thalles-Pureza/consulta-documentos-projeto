@@ -29,3 +29,15 @@ function hl(t,sp){
   }
   return out+(t.length>lim?'<div class="L"><span class="g"></span><span class="t">…</span></div>':'');
 }
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
+    const box=document.getElementById('texto');
+    if(box&&(document.activeElement===box||box.contains(document.activeElement))){
+      e.preventDefault();
+      const sel=window.getSelection(),r=document.createRange();
+      r.selectNodeContents(box);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+  }
+});

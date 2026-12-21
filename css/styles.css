@@ -4,7 +4,8 @@
 --bg:#0c131f;--top:#0b111c;--card:#162133;--bd:#25344d;--tx:#edf2f7;--mut:#8fa1b8;--blue:#78a7d6;--ico:#78a7d6;--red:#e05247;--green:#a5c85a;--ok:#38b86c;--yel:#e6b012;--bad:#e05247;--soft:#1b283d;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh;line-height:1.5}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh;line-height:1.5;caret-color:transparent}
+input,textarea,select,[contenteditable="true"]{caret-color:auto}
 aside{width:64px;flex:none;background:var(--nav);border-right:1px solid var(--bd);color:var(--tx);display:flex;flex-direction:column;padding:14px 8px;overflow:visible;gap:6px;position:sticky;top:0;height:100vh;z-index:20}
 .logo{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 0 14px;font-weight:800;font-size:15px;line-height:1.2}
 .logo svg{flex:none}
@@ -68,6 +69,7 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600}pre{white-space
 .guide h1{font-size:24px;font-weight:800;margin:0 0 6px;color:var(--blue)}.guide>p{color:var(--mut);margin:0 0 20px}
 .legend{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.dot{width:14px;height:14px;border-radius:50%;flex:none;margin-top:5px}
 code{background:var(--soft);border-radius:6px;padding:1px 7px;font-size:13px}
+#vDatas td:nth-child(1) code,#vIds td:nth-child(2) code{border:1px solid #fff;padding:4px 8px;display:inline-block;margin:3px}
 pre{line-height:2.2}
 .txt{max-height:440px;overflow:auto;background:var(--soft);border-radius:10px;padding:8px 12px 8px 0;font:12.5px/2.2 ui-monospace,Menlo,Consolas,monospace}
 .L{display:grid;grid-template-columns:52px max-content;width:max-content;min-width:100%}.g{color:var(--mut);text-align:right;padding-right:14px;user-select:none;font-size:11px}.t{white-space:pre}.rep{margin-top:4px;font-size:12px;color:var(--mut)}.bn.s{min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 5px;margin-left:3px}

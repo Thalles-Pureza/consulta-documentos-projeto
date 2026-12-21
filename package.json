@@ -1,0 +1,25 @@
+{
+  "name": "consulta-documentos-projeto",
+  "version": "1.0.0",
+  "description": "Site estático (HTML + CSS + JavaScript puro, sem framework e sem back-end) que lê um PDF no próprio navegador, junta todo o texto interno em um bloco e procura **datas** e **identificadores** (CPF, CNPJ, CAEPF, CEI e Inscrição Estadual).",
+  "main": "server.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Thalles-Pureza/consulta-documentos-projeto.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Thalles-Pureza/consulta-documentos-projeto/issues"
+  },
+  "homepage": "https://github.com/Thalles-Pureza/consulta-documentos-projeto#readme"
+}
