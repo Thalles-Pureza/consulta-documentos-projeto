@@ -123,7 +123,7 @@ function test(name, fn) {
 // 1. Configuração inicial
 test('Configuração padrão avisoEntrega e HOMOLOG_CONFIG', () => {
   assert.strictEqual(api.avisoEntrega, false);
-  assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 700);
+  assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 0);
   assert.strictEqual(api.HOMOLOG_CONFIG.maxRetries, 3);
   assert.strictEqual(api.HOMOLOG_CONFIG.maxFileBytes, 30 * 1024 * 1024);
   assert.ok(Array.isArray(api.HOMOLOG_RULES) && api.HOMOLOG_RULES.length >= 10);
@@ -327,7 +327,7 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   assert.ok(txt.includes('ML.R1G.YEG/0001-50'));
 });
 
-// 10. Fase 2 (assíncronos): 3 tentativas em timeout e fila sequencial de 1700 ms
+// 10. Fase 2 (assíncronos): 3 tentativas em timeout e lote sem cooldown entre consultas
 (async () => {
   let attempts = 0;
   const timeoutFetch = () => {
@@ -360,14 +360,14 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
     {
       token: 'tok',
       fetchImpl: okFetch,
-      intervalMs: 700,
       delayFn: async ms => { delays.push(ms); }
     }
   );
   assert.strictEqual(lote.length, 2);
   assert.strictEqual(lote[0].homologado, true);
-  assert.strictEqual(delays.length, 1);
-  assert.ok(delays[0] > 500 && delays[0] <= 700);
+  assert.strictEqual(delays.length, 0);
+  const appSrc = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
+  assert.strictEqual(appSrc.includes('HOMOLOG_CONFIG.intervalMs'), false);
   passed++;
 
   // 11. Fase 3: Log sem Alertas, cores ok/bad/cinza e legenda de falta de token

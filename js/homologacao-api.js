@@ -1,4 +1,4 @@
-/* ---------- Homologação Acessórias: token, sanitização de PDF, envio e fila sequencial ---------- */
+/* ---------- Homologação Acessórias: token, sanitização de PDF, envio e consulta em lote ---------- */
 
 const HOMOLOG_TOKEN_KEY = 'cd_homolog_token';
 const HOMOLOG_ENDPOINT = '/api/econtinuo';
@@ -343,7 +343,7 @@ async function consultarLoteHomolog(items, callbacks, opts) {
     results.push(res);
     if (callbacks && callbacks.onDone) callbacks.onDone(i, item, res);
 
-    if (i < items.length - 1) {
+    if (i < items.length - 1 && intervalMs > 0) {
       const elapsed = Date.now() - start;
       const wait = Math.max(0, intervalMs - elapsed);
       if (wait > 0) await delayFn(wait);

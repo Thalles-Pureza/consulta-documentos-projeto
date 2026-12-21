@@ -112,11 +112,12 @@ async function handleFiles(files){
   ['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);syncKeepRows();$('#nD').textContent='–';$('#nI').textContent='–';homologUi(DOCS[0]);
   $('#fname').textContent=DOCS[0].name;navUi(0);$('#status').textContent=SKIPMSG;
   const tk=++RUN;lock(true);$('#prog').hidden=false;progUi();
-  if(hasTok){
-    const maxBytes=typeof HOMOLOG_CONFIG!=='undefined'&&HOMOLOG_CONFIG.maxFileBytes?HOMOLOG_CONFIG.maxFileBytes:30*1024*1024;
-    for(let i=0;i<list.length;i++){
-      const start=Date.now(),d=DOCS[i];
-      if(list[i].size>maxBytes){
+  const maxBytes=typeof HOMOLOG_CONFIG!=='undefined'&&HOMOLOG_CONFIG.maxFileBytes?HOMOLOG_CONFIG.maxFileBytes:30*1024*1024;
+  let next=0;
+  const worker=async()=>{
+    while(next<list.length){
+      const i=next++,d=DOCS[i];
+      if(hasTok&&list[i].size>maxBytes){
         d.tooLarge=true;d.state='done';logAdd(d);progUi();
         if(i===0)showDoc(0,list.length===1);
         continue;
@@ -124,7 +125,7 @@ async function handleFiles(files){
       d.state='read';progUi();
       try{d.text=await extract(list[i],f=>{d.frac=f;progUi();});}
       catch(e){d.error='Não foi possível abrir o PDF: '+(e.message||'arquivo inválido ou protegido.');}
-      if(!d.error){
+      if(hasTok&&!d.error){
         const localCtx={text:d.text,datesCount:scanDates(d.text).dates.length,idsCount:scanIds(d.text).ids.length};
         d.homolog=await consultarHomologacaoItem(list[i],localCtx);
         if(d.homolog&&d.homolog.tokenInvalido)tokenUi();
@@ -132,24 +133,9 @@ async function handleFiles(files){
       d.state='done';logAdd(d);progUi();
       if(i===0)showDoc(0,list.length===1);
       else if(i===CUR)homologUi(d);
-      if(i<list.length-1){
-        const wait=Math.max(0,(typeof HOMOLOG_CONFIG!=='undefined'?HOMOLOG_CONFIG.intervalMs:700)-(Date.now()-start));
-        if(wait>0)await new Promise(r=>setTimeout(r,wait));
-      }
     }
-  }else{
-    let next=0;
-    const worker=async()=>{
-      while(next<list.length){
-        const i=next++,d=DOCS[i];d.state='read';progUi();
-        try{d.text=await extract(list[i],f=>{d.frac=f;progUi();});}
-        catch(e){d.error='Não foi possível abrir o PDF: '+(e.message||'arquivo inválido ou protegido.');}
-        d.state='done';logAdd(d);progUi();
-        if(i===0)showDoc(0,list.length===1);
-      }
-    };
-    await Promise.all(Array.from({length:Math.min(PARALLEL,list.length)},worker));
-  }
+  };
+  await Promise.all(Array.from({length:Math.min(PARALLEL,list.length)},worker));
   lock(false);setTimeout(()=>{if(tk===RUN)$('#prog').hidden=true;},700);
 }
 function showDoc(i,scroll){
