@@ -125,7 +125,7 @@ test('Configuração padrão avisoEntrega e HOMOLOG_CONFIG', () => {
   assert.strictEqual(api.avisoEntrega, false);
   assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 0);
   assert.strictEqual(api.HOMOLOG_CONFIG.maxRetries, 3);
-  assert.strictEqual(api.HOMOLOG_CONFIG.maxFileBytes, 50 * 1024 * 1024);
+  assert.strictEqual(api.HOMOLOG_CONFIG.maxFileBytes, 30 * 1024 * 1024);
   assert.ok(Array.isArray(api.HOMOLOG_RULES) && api.HOMOLOG_RULES.length >= 10);
 });
 

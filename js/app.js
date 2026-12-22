@@ -19,7 +19,7 @@ function homologUi(d){
   const semTokMsg='Devido à falta de token salvo durante a consulta, não foi possível validar essa informação';
   card.className='tile';card.removeAttribute('data-tip');card.removeAttribute('title');
   if(!d){val.textContent=(typeof hasHomologToken==='function'&&hasHomologToken())?'Pronto':'Inativo';sub.textContent='';return;}
-  if(d.tooLarge){card.classList.add('st-gray');val.textContent='Acima de 50 MB';sub.textContent='Arquivo muito grande. Não foi processado.';return;}
+  if(d.tooLarge){card.classList.add('st-gray');val.textContent='Acima de 30 MB';sub.textContent='Arquivo muito grande. Não foi processado.';return;}
   if(d.error){card.classList.add('st-gray');val.textContent='Erro ao abrir';sub.textContent='Não foi possível abrir o PDF';return;}
   if(d.state!=='done'){val.textContent='Consultando…';sub.textContent='';return;}
   if(!d.homolog){
@@ -111,7 +111,7 @@ async function handleFiles(files){
   ['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);syncKeepRows();$('#nD').textContent='–';$('#nI').textContent='–';homologUi(DOCS[0]);
   $('#fname').textContent=DOCS[0].name;navUi(0);$('#status').textContent=SKIPMSG;
   const tk=++RUN;lock(true);$('#prog').hidden=false;progUi();
-  const maxBytes=typeof HOMOLOG_CONFIG!=='undefined'&&HOMOLOG_CONFIG.maxFileBytes?HOMOLOG_CONFIG.maxFileBytes:50*1024*1024;
+  const maxBytes=typeof HOMOLOG_CONFIG!=='undefined'&&HOMOLOG_CONFIG.maxFileBytes?HOMOLOG_CONFIG.maxFileBytes:30*1024*1024;
   let next=0;
   const worker=async()=>{
     while(next<list.length){
