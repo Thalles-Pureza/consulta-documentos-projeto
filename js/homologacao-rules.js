@@ -8,7 +8,7 @@ const HOMOLOG_CONFIG = {
   intervalMs: 0,                    // sem cooldown entre consultas em lote
   timeoutMs: 30000,                 // tempo máximo de espera por tentativa (ms)
   maxRetries: 3,                    // tentativas em caso de timeout antes de marcar Indeterminado
-  maxFileBytes: 30 * 1024 * 1024    // limite de 30 megabytes para envio pela API com token ativo
+  maxFileBytes: 50 * 1024 * 1024    // limite de 50 megabytes para consulta local e envio pela API
 };
 
 // Lista editável de regras: ordem importa (da mais específica para a mais genérica).

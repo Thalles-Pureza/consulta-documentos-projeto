@@ -125,7 +125,7 @@ test('Configuração padrão avisoEntrega e HOMOLOG_CONFIG', () => {
   assert.strictEqual(api.avisoEntrega, false);
   assert.strictEqual(api.HOMOLOG_CONFIG.intervalMs, 0);
   assert.strictEqual(api.HOMOLOG_CONFIG.maxRetries, 3);
-  assert.strictEqual(api.HOMOLOG_CONFIG.maxFileBytes, 30 * 1024 * 1024);
+  assert.strictEqual(api.HOMOLOG_CONFIG.maxFileBytes, 50 * 1024 * 1024);
   assert.ok(Array.isArray(api.HOMOLOG_RULES) && api.HOMOLOG_RULES.length >= 10);
 });
 
@@ -364,6 +364,9 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   assert.strictEqual(delays.length, 0);
   const appSrc = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
   assert.strictEqual(appSrc.includes('HOMOLOG_CONFIG.intervalMs'), false);
+  assert.ok(appSrc.includes('PARALLEL=2'));
+  assert.ok(appSrc.includes('if(list[i].size>maxBytes)'));
+  assert.ok(appSrc.includes('Arquivo muito grande. Não foi processado.'));
   passed++;
 
   // 11. Fase 3: Log sem Alertas, cores ok/bad/cinza e legenda de falta de token
@@ -399,7 +402,7 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   });
   logApi.drawLog();
   const savedLog = mockStorage.getItem('cd_log') || '';
-  assert.ok(logBox.innerHTML.includes('Arquivo maior que 30 megabytes'));
+  assert.ok(logBox.innerHTML.includes('Arquivo muito grande. Não foi processado.'));
   assert.ok(savedLog.includes('"hom":"homologado"'));
   assert.ok(savedLog.includes('"hom":"nao_homologado"'));
   assert.strictEqual(savedLog.includes('pathFolder_secreto'), false);
