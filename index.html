@@ -321,8 +321,8 @@
         <section class="panel">
           <h2>Alertas possíveis</h2>
           <div class="in">
-            <div class="alert bad"><strong>Arquivo muito grande. Não foi processado.</strong> Arquivos acima de 30 MB
-              não são processados (com ou sem token ativo) e os cartões ficam com borda cinza.</div>
+            <div class="alert bad"><strong>Arquivo acima de 30 MB.</strong> Arquivos maiores que 30 MB não são
+              anexados; um aviso na tela lista os nomes para que sejam ajustados ou comprimidos.</div>
             <div class="alert bad"><strong>Nenhum texto extraído.</strong> O PDF pode estar vazio ou ser do tipo imagem
               (digitalizado). Tente emitir o documento novamente por opções como ‘Extrair para PDF’ ou ‘salvar como’. Se
               continuar ilegível, entre em contato com o Suporte.</div>
@@ -338,6 +338,16 @@
 
     </div>
   </main>
+  <div class="modal-bg" id="sizeModal" hidden role="dialog" aria-modal="true" aria-labelledby="sizeTitle">
+    <div class="modal">
+      <h2 id="sizeTitle">Arquivo acima do limite</h2>
+      <p>Cada arquivo pode ter no máximo 30 MB. Ajuste ou comprima:</p>
+      <ul class="size-list" id="sizeList"></ul>
+      <div class="modal-act">
+        <button class="btn" id="sizeOk" type="button">Entendi</button>
+      </div>
+    </div>
+  </div>
   <script src="js/utils.js"></script>
   <script src="js/pdf-extract.js"></script>
   <script src="js/dates.js"></script>

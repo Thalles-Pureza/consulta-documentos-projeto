@@ -94,33 +94,48 @@ function progUi(){
   $('#progCnt').textContent=`${done} de ${n} concluídos`;
   $('#progFill').style.width=pct+'%';$('#prog').setAttribute('aria-valuenow',String(pct));
 }
+function showSizeModal(names){
+  const m=$('#sizeModal'),ul=$('#sizeList');
+  if(!m||!ul)return;
+  ul.innerHTML=names.map(n=>`<li>${esc(n)}</li>`).join('');
+  m.hidden=false;
+  const ok=$('#sizeOk');if(ok)ok.focus();
+}
+function closeSizeModal(){
+  const m=$('#sizeModal');if(m)m.hidden=true;
+}
 async function handleFiles(files){
   if(!files.length||BUSY)return;
   const pdfs=files.filter(isPdf),msgs=[],skipped=files.length-pdfs.length;
   if(skipped)msgs.push(`${skipped} arquivo(s) ignorado(s) por não serem PDF.`);
   if(!pdfs.length){setState('');homologUi();$('#status').textContent='Somente arquivos PDF são aceitos.';return;}
+  const maxBytes=typeof HOMOLOG_CONFIG!=='undefined'&&HOMOLOG_CONFIG.maxFileBytes?HOMOLOG_CONFIG.maxFileBytes:30*1024*1024;
+  const oversized=pdfs.filter(f=>f.size>maxBytes);
+  const validPdfs=pdfs.filter(f=>f.size<=maxBytes);
+  if(oversized.length){
+    showSizeModal(oversized.map(f=>f.name));
+  }
+  if(!validPdfs.length){
+    if(!DOCS.length){setState('');homologUi();}
+    $('#status').textContent=msgs.join(' ');
+    return;
+  }
   const hasTok=typeof hasHomologToken==='function'&&hasHomologToken();
   if(hasTok&&typeof avisoEntrega!=='undefined'&&avisoEntrega){
     if(!confirm('Atenção: com o token ativo, os documentos serão enviados à API do Acessórias e podem gerar ENTREGA REAL caso o CNPJ seja reconhecido no sistema. Deseja continuar?'))return;
   }
   setState('');
-  const list=pdfs.slice(0,MAX_DOCS);
-  if(pdfs.length>MAX_DOCS)msgs.push(`Limite de ${MAX_DOCS} documentos por vez: ${pdfs.length-MAX_DOCS} arquivo(s) não foram lidos.`);
+  const list=validPdfs.slice(0,MAX_DOCS);
+  if(validPdfs.length>MAX_DOCS)msgs.push(`Limite de ${MAX_DOCS} documentos por vez: ${validPdfs.length-MAX_DOCS} arquivo(s) não foram lidos.`);
   SKIPMSG=msgs.join(' ');
   DOCS=list.map(f=>({name:f.name,state:'wait',frac:0}));
   ['pAlertas','pDatas','pIds','pTexto'].forEach(x=>$('#'+x).hidden=true);syncKeepRows();$('#nD').textContent='–';$('#nI').textContent='–';homologUi(DOCS[0]);
   $('#fname').textContent=DOCS[0].name;navUi(0);$('#status').textContent=SKIPMSG;
   const tk=++RUN;lock(true);$('#prog').hidden=false;progUi();
-  const maxBytes=typeof HOMOLOG_CONFIG!=='undefined'&&HOMOLOG_CONFIG.maxFileBytes?HOMOLOG_CONFIG.maxFileBytes:30*1024*1024;
   let next=0;
   const worker=async()=>{
     while(next<list.length){
       const i=next++,d=DOCS[i];
-      if(list[i].size>maxBytes){
-        d.tooLarge=true;d.state='done';logAdd(d);progUi();
-        if(i===0)showDoc(0,list.length===1);
-        continue;
-      }
       d.state='read';progUi();
       try{d.text=await extract(list[i],f=>{d.frac=f;progUi();});}
       catch(e){d.error='Não foi possível abrir o PDF: '+(e.message||'arquivo inválido ou protegido.');}
@@ -254,5 +269,8 @@ document.addEventListener('click',ev=>{
 });
 if($('#tokenSave'))$('#tokenSave').onclick=async()=>{await setHomologToken($('#homologToken').value);$('#homologToken').value='';tokenUi();if(!DOCS.length)homologUi();};
 if($('#tokenClear'))$('#tokenClear').onclick=async()=>{await clearHomologToken();$('#homologToken').value='';tokenUi();if(!DOCS.length)homologUi();};
+if($('#sizeOk'))$('#sizeOk').onclick=closeSizeModal;
+if($('#sizeModal'))$('#sizeModal').addEventListener('click',ev=>{if(ev.target.id==='sizeModal')closeSizeModal();});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#sizeModal')&&!$('#sizeModal').hidden)closeSizeModal();});
 initKeepOpen();tokenUi();homologUi();
 if(typeof initHomologSession==='function')initHomologSession().then(()=>{tokenUi();if(!DOCS.length)homologUi();});

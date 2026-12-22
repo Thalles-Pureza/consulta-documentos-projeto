@@ -365,8 +365,8 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   const appSrc = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
   assert.strictEqual(appSrc.includes('HOMOLOG_CONFIG.intervalMs'), false);
   assert.ok(appSrc.includes('PARALLEL=2'));
-  assert.ok(appSrc.includes('if(list[i].size>maxBytes)'));
-  assert.ok(appSrc.includes('Arquivo muito grande. Não foi processado.'));
+  assert.ok(appSrc.includes('pdfs.filter(f=>f.size>maxBytes)'));
+  assert.ok(appSrc.includes('showSizeModal('));
   passed++;
 
   // 11. Fase 3: Log sem Alertas, cores ok/bad/cinza e legenda de falta de token
@@ -426,6 +426,8 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   assert.strictEqual(pdfExtSrc.includes('cdnjs.cloudflare.com'), false);
   const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(htmlSrc.includes('Content-Security-Policy'));
+  assert.ok(htmlSrc.includes('id="sizeModal"'));
+  assert.ok(htmlSrc.includes('Cada arquivo pode ter no máximo 30 MB. Ajuste ou comprima:'));
   assert.strictEqual(htmlSrc.includes('unsafe-eval'), false);
   assert.strictEqual(htmlSrc.includes('cdnjs.cloudflare.com'), false);
   const srvSrc = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
