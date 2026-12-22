@@ -433,6 +433,8 @@ test('Fase 2 - criarPdfBytes gera estrutura PDF 1.4 válida', () => {
   const srvSrc = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
   assert.ok(srvSrc.includes("'.mjs'"));
   assert.ok(srvSrc.includes('Content-Security-Policy'));
+  assert.ok(srvSrc.includes('30 * 1024 * 1024 + 256 * 1024'));
+  assert.ok(appSrc.includes('pdfs.filter(f=>f.size<=maxBytes)'));
   passed++;
 
   // 13. Servidor: sessão HttpOnly (/api/session), allowlist e ciclo completo do front-end
