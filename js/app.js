@@ -267,7 +267,11 @@ document.addEventListener('click',ev=>{
   const cp=ev.target.closest('[data-copy]');
   if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);}catch(e){}}
 });
-if($('#tokenSave'))$('#tokenSave').onclick=async()=>{await setHomologToken($('#homologToken').value);$('#homologToken').value='';tokenUi();if(!DOCS.length)homologUi();};
+if($('#tokenSave'))$('#tokenSave').onclick=async()=>{
+  const inp=$('#homologToken'),val=inp.value.trim();
+  if(!val){const st=$('#tokenStatus');if(st){st.textContent='Adicione seu token de usuário para salvar';st.className='tok-st bad';}inp.focus();return;}
+  await setHomologToken(val);inp.value='';tokenUi();if(!DOCS.length)homologUi();
+};
 if($('#tokenClear'))$('#tokenClear').onclick=async()=>{await clearHomologToken();$('#homologToken').value='';tokenUi();if(!DOCS.length)homologUi();};
 if($('#sizeOk'))$('#sizeOk').onclick=closeSizeModal;
 if($('#sizeModal'))$('#sizeModal').addEventListener('click',ev=>{if(ev.target.id==='sizeModal')closeSizeModal();});
