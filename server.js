@@ -201,7 +201,7 @@ async function handleProxy(req, res) {
 }
 
 function isAllowedPublicPath(relPath) {
-  if (relPath === 'index.html') return true;
+  if (relPath === 'index.html' || relPath === 'favicon.svg') return true;
   return /^(css|js|vendor)\//.test(relPath);
 }
 
