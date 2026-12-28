@@ -13,3 +13,6 @@ node_modules/
 # Temporários
 *.tmp
 *.log
+
+# Subrepositório local
+Projetos/
