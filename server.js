@@ -29,13 +29,14 @@ const MIME = {
 
 const CSP_HEADER = "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.acessorias.com;";
 
-const SESSIONS = new Map();
+const SESSION_KEY = crypto.createHash('sha256').update(process.env.SESSION_SECRET || crypto.randomBytes(32)).digest();
+const REVOKED_SESSIONS = new Map();
 const RATE_MAP = new Map();
 
 function cleanupExpired() {
   const now = Date.now();
-  for (const [sid, s] of SESSIONS) {
-    if (s.expiresAt <= now) SESSIONS.delete(sid);
+  for (const [jti, exp] of REVOKED_SESSIONS) {
+    if (exp <= now) REVOKED_SESSIONS.delete(jti);
   }
   for (const [ip, r] of RATE_MAP) {
     if (r.resetAt <= now) RATE_MAP.delete(ip);
@@ -72,16 +73,42 @@ function parseCookies(req) {
   return out;
 }
 
+function sealSession(token) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', SESSION_KEY, iv);
+  const payload = JSON.stringify({
+    jti: crypto.randomBytes(16).toString('hex'),
+    token,
+    exp: Date.now() + SESSION_TTL_MS
+  });
+  const enc = Buffer.concat([cipher.update(payload, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([iv, tag, enc]).toString('base64url');
+}
+
+function unsealSession(raw) {
+  try {
+    const buf = Buffer.from(String(raw || ''), 'base64url');
+    if (buf.length <= 28) return null;
+    const iv = buf.subarray(0, 12);
+    const tag = buf.subarray(12, 28);
+    const enc = buf.subarray(28);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', SESSION_KEY, iv);
+    decipher.setAuthTag(tag);
+    const data = JSON.parse(decipher.update(enc, undefined, 'utf8') + decipher.final('utf8'));
+    if (!data || !data.token || !data.jti || !data.exp || data.exp <= Date.now()) return null;
+    if (REVOKED_SESSIONS.has(data.jti)) return null;
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
 function getSession(req) {
   const cookies = parseCookies(req);
   const sid = cookies[SESSION_COOKIE];
   if (!sid) return null;
-  const sess = SESSIONS.get(sid);
-  if (!sess || sess.expiresAt <= Date.now()) {
-    if (sess) SESSIONS.delete(sid);
-    return null;
-  }
-  return { sid, ...sess };
+  return unsealSession(sid);
 }
 
 function isHttps(req) {
@@ -138,7 +165,7 @@ async function handleSession(req, res) {
   }
   if (req.method === 'DELETE') {
     const sess = getSession(req);
-    if (sess) SESSIONS.delete(sess.sid);
+    if (sess) REVOKED_SESSIONS.set(sess.jti, sess.exp);
     return sendJson(res, 200, { active: false }, {
       'Set-Cookie': buildCookie('', 0, isHttps(req))
     });
@@ -155,9 +182,8 @@ async function handleSession(req, res) {
         return sendJson(res, 400, { Erro: 'Token não informado.' });
       }
       const prev = getSession(req);
-      if (prev) SESSIONS.delete(prev.sid);
-      const sid = crypto.randomBytes(32).toString('hex');
-      SESSIONS.set(sid, { token, expiresAt: Date.now() + SESSION_TTL_MS });
+      if (prev) REVOKED_SESSIONS.set(prev.jti, prev.exp);
+      const sid = sealSession(token);
       return sendJson(res, 200, { active: true }, {
         'Set-Cookie': buildCookie(sid, Math.floor(SESSION_TTL_MS / 1000), isHttps(req))
       });
@@ -255,4 +281,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { server, handleProxy, handleStatic, handleSession, SESSIONS };
+module.exports = { server, handleProxy, handleStatic, handleSession };
