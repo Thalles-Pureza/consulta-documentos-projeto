@@ -13,9 +13,9 @@ function scanIds(t){
   w=mask(w,/\b(CEI|CAEPF)\b[\s:.\-nº°o]*(\d[\d.\/\-]{9,19}\d)/gi,m=>{const d=m[2].replace(/\D/g,'');return (d.length===12||d.length===14)&&d;},(m,d)=>add(d.length===12?'CEI':'CAEPF',m[2],d,m,null));
   w=mask(w,/inscri[çc][ãa]o\s+estadual[\s:.\-nº°o]*(\d[\d.\/\-]{4,18}\d)/gi,m=>true,(m)=>add('Inscrição Estadual',m[1],m[1].replace(/\D/g,''),m,null));
   w=mask(w,/(?<![A-Za-z])I\.?E\.?\s*(?:n[ºo°.]*)?\s*[:\-]\s*(\d[\d.\/\-]{4,18}\d)/g,m=>true,(m)=>add('Inscrição Estadual',m[1],m[1].replace(/\D/g,''),m,null));
-  w=mask(w,/(?<![A-Za-z0-9])[A-Z0-9]{2}\.[A-Z0-9]{3}\.[A-Z0-9]{3}\/[A-Z0-9]{4}-\d{2}(?![A-Za-z0-9])/g,m=>{const c=m[0].replace(/[^A-Z0-9]/g,'');if(!/[A-Z]/.test(c))return false;return cnpjOk(c)||(drop++,bad.push({p:m.index,r:m[0]}),false);},(m)=>add('CNPJ',m[0],m[0].replace(/[^A-Z0-9]/g,''),m,true));
-  w=mask(w,/(?<!\d)\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?!\d)/g,m=>{const d=m[0].replace(/\D/g,'');return cnpjOk(d)||(drop++,bad.push({p:m.index,r:m[0]}),false);},(m)=>add('CNPJ',m[0],m[0].replace(/\D/g,''),m,true));
-  w=mask(w,/(?<![\d.\-\/])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d\-\/]|\.\d)/g,m=>{const d=m[0].replace(/\D/g,'');return cpfOk(d)||(drop++,bad.push({p:m.index,r:m[0]}),false);},(m)=>add('CPF',m[0],m[0].replace(/\D/g,''),m,true));
+  w=mask(w,/(?<![A-Za-z0-9])[A-Z0-9]{2}[ \t]*\.[ \t]*[A-Z0-9]{3}[ \t]*\.[ \t]*[A-Z0-9]{3}[ \t]*\/[ \t]*[A-Z0-9]{4}[ \t]*-[ \t]*\d{2}(?![A-Za-z0-9])/g,m=>{const c=m[0].replace(/[^A-Z0-9]/g,'');if(!/[A-Z]/.test(c))return false;return cnpjOk(c)||(drop++,bad.push({p:m.index,r:m[0]}),false);},(m)=>add('CNPJ',m[0],m[0].replace(/[^A-Z0-9]/g,''),m,true));
+  w=mask(w,/(?<!\d)\d{2}(?:[ \t]*\.[ \t]*|)\d{3}(?:[ \t]*\.[ \t]*|)\d{3}(?:[ \t]*\/[ \t]*|)\d{4}(?:[ \t]*-[ \t]*|)\d{2}(?!\d)/g,m=>{const d=m[0].replace(/\D/g,'');return cnpjOk(d)||(drop++,bad.push({p:m.index,r:m[0]}),false);},(m)=>add('CNPJ',m[0],m[0].replace(/\D/g,''),m,true));
+  w=mask(w,/(?<![\d.\-\/])\d{3}(?:[ \t]*\.[ \t]*|)\d{3}(?:[ \t]*\.[ \t]*|)\d{3}(?:[ \t]*-[ \t]*|)\d{2}(?![\d\-\/]|\.\d)/g,m=>{const d=m[0].replace(/\D/g,'');return cpfOk(d)||(drop++,bad.push({p:m.index,r:m[0]}),false);},(m)=>add('CPF',m[0],m[0].replace(/\D/g,''),m,true));
   occ.sort((a,b)=>a.pos-b.pos);const g={};occ.forEach((o,i)=>{o.num=i+1;const k=o.type+o.digits;(g[k]=g[k]||[]).push(o.num);});occ.forEach(o=>{const a=g[o.type+o.digits];o.n=a.length;o.rep=a.filter(n=>n!==o.num);});return {ids:occ,drop,dropped:bad.sort((a,b)=>a.p-b.p).map(x=>x.r),spans:occ.map(o=>({s:o.pos,e:o.pos+o.len,n:o.num}))};
 }
 
